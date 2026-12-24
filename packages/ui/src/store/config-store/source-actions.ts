@@ -117,7 +117,13 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
       const removed = new Set(Array.from(prevIds).filter((id) => !nextIds.has(id)));
 
       if (removed.size === 0) {
-        set({ sources });
+        const prevEnabled = new Map(prev.map((s) => [s.id, s.enabled !== false]));
+        const enabledChanged = sources.some((s) => prevEnabled.get(s.id) !== (s.enabled !== false));
+        if (enabledChanged) {
+          setAndGenerateConfig(() => ({ sources }));
+        } else {
+          set({ sources });
+        }
         return;
       }
 

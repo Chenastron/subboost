@@ -3,6 +3,8 @@ import type { ParsedNode } from "../types/node";
 import {
   ORIGIN_NAME_KEY,
   SOURCE_IDS_KEY,
+  filterNodesByDisabledSources,
+  getDisabledSourceIds,
   getNodeOriginName,
   getNodeSourceIds,
   keepOnlyValidNodeSourceIds,
@@ -76,5 +78,22 @@ describe("node source state helpers", () => {
       [SOURCE_IDS_KEY]: ["source-b"],
     });
     expect(keepOnlyValidNodeSourceIds(withA, new Set(["source-b"]))).toBeNull();
+  });
+
+  it("hides nodes only when every associated source is disabled", () => {
+    const disabled = getDisabledSourceIds([
+      { id: "a", enabled: false },
+      { id: "b", enabled: true },
+      { id: "c" },
+      { id: " ", enabled: false },
+      { enabled: false },
+    ]);
+    expect(disabled).toEqual(new Set(["a"]));
+
+    const onlyA = node("OnlyA", { [SOURCE_IDS_KEY]: ["a"] });
+    const both = node("Both", { [SOURCE_IDS_KEY]: ["a", "b"] });
+    const noSource = node("Manual");
+    expect(filterNodesByDisabledSources([onlyA, both, noSource], disabled)).toEqual([both, noSource]);
+    expect(filterNodesByDisabledSources([onlyA], new Set())).toEqual([onlyA]);
   });
 });

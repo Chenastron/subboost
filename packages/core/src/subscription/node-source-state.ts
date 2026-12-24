@@ -103,3 +103,37 @@ export function keepOnlyValidNodeSourceIds(node: ParsedNode, validSourceIds: Set
   const record = node as unknown as Record<string, unknown>;
   return ({ ...record, [SOURCE_IDS_KEY]: nextSourceIds } as unknown as ParsedNode);
 }
+
+/**
+ * 导入源启用开关：enabled 缺省/true 为启用，仅显式 false 为停用（老数据兼容）。
+ * 节点仅当其关联的源全部停用时才隐藏；无源关联的节点始终可见。
+ */
+export function getDisabledSourceIds(
+  sources: Iterable<{ id?: unknown; enabled?: unknown }> | null | undefined
+): Set<string> {
+  const out = new Set<string>();
+  if (!sources) return out;
+  for (const source of sources) {
+    if (!source || source.enabled !== false) continue;
+    const id = typeof source.id === "string" ? source.id.trim() : "";
+    if (id) out.add(id);
+  }
+  return out;
+}
+
+export function isNodeHiddenByDisabledSources(
+  node: ParsedNode,
+  disabledSourceIds: ReadonlySet<string>
+): boolean {
+  if (disabledSourceIds.size === 0) return false;
+  const sourceIds = getNodeSourceIds(node);
+  return sourceIds.length > 0 && sourceIds.every((id) => disabledSourceIds.has(id));
+}
+
+export function filterNodesByDisabledSources(
+  nodes: ParsedNode[],
+  disabledSourceIds: ReadonlySet<string>
+): ParsedNode[] {
+  if (disabledSourceIds.size === 0) return nodes;
+  return nodes.filter((node) => !isNodeHiddenByDisabledSources(node, disabledSourceIds));
+}

@@ -755,4 +755,76 @@ describe("refreshNodeSnapshot", () => {
     expect(result.nodes).toHaveLength(1);
     expect(result.nodes[0]).toMatchObject({ server: "new.example.com" });
   });
+
+  it("still refreshes disabled sources and stores their nodes, but excludes their userinfo from the total", async () => {
+    const disabledNode = { ...node, name: "disabled-node", _originName: "disabled-node", _sourceIds: ["off"] };
+    const fetchUrlNodes = vi.fn(async (source: { id: string }) =>
+      source.id === "off"
+        ? {
+            ok: true,
+            nodes: [{ ...node, name: "disabled-node", server: "fresh-off.example.com" }],
+            headers: { "subscription-userinfo": "upload=5; download=6; total=7000" },
+          }
+        : {
+            ok: true,
+            nodes: [{ ...node, name: "on-node" }],
+            headers: { "subscription-userinfo": "upload=1024; download=2048; total=4096" },
+          }
+    );
+    const fetchUrlUserInfo = vi.fn(async () => ({
+      "subscription-userinfo": "upload=9999; download=9999; total=99999",
+    }));
+
+    const result = await refreshNodeSnapshot({
+      config: {
+        sources: [
+          {
+            id: "off",
+            type: "url",
+            content: "https://off.example.com/sub",
+            enabled: false,
+            userinfoUrl: "https://off.example.com/userinfo",
+            subscriptionUserInfo: { upload: 5, download: 6, total: 7000 },
+          },
+          { id: "on", type: "url", content: "https://on.example.com/sub" },
+        ],
+      },
+      urls: [],
+      storedNodes: [disabledNode as typeof node],
+      fetchUrlNodes,
+      fetchUrlUserInfo,
+    });
+
+    // 停用源照常抓取刷新、节点照常更新存储，只是不使用
+    expect(fetchUrlNodes).toHaveBeenCalledTimes(2);
+    expect(result.nodes.map((item) => item.name).sort()).toEqual(["disabled-node", "on-node"]);
+    expect(result.nodes.find((item) => item.name === "disabled-node")).toMatchObject({
+      server: "fresh-off.example.com",
+    });
+    expect(result.refreshableSourceCount).toBe(2);
+    expect(result.failedSourceCount).toBe(0);
+    // 流量汇总只算启用源；停用源单源流量照常更新并保存在 savedSources
+    expect(result.subscriptionInfo).toMatchObject({ upload: 1024, download: 2048, total: 4096 });
+    expect(result.savedSources[0]).toMatchObject({
+      id: "off",
+      enabled: false,
+      subscriptionUserInfo: { upload: 9999, download: 9999, total: 99999 },
+    });
+
+    // 重新启用后下次刷新恢复抓取
+    const reenabled = await refreshNodeSnapshot({
+      config: {
+        sources: [{ id: "off", type: "url", content: "https://off.example.com/sub" }],
+      },
+      urls: [],
+      storedNodes: result.nodes,
+      fetchUrlNodes: vi.fn(async () => ({
+        ok: true,
+        nodes: [{ ...node, name: "disabled-node", server: "fresh.example.com" }],
+        headers: {},
+      })),
+    });
+    expect(reenabled.nodes).toHaveLength(1);
+    expect(reenabled.nodes[0]).toMatchObject({ server: "fresh.example.com" });
+  });
 });

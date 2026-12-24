@@ -78,6 +78,8 @@ export interface SubscriptionSource {
   nameTemplate?: string;
   // 用户备注：仅用于界面展示，不参与节点生成
   note?: string;
+  // 启用开关：缺省/true 启用；false 时节点不进节点管理与生成配置
+  enabled?: boolean;
   // URL 源使用 proxy-providers 模式：不在 SubBoost 内拉取/解析节点，仅在最终配置中写入 proxy-providers 供客户端拉取
   useProxyProviders?: boolean;
   // 独立的流量/到期元信息 URL（可选）

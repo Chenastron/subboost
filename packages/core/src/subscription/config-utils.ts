@@ -16,6 +16,10 @@ import {
 import { stripImportedNodeControlFieldsFromList } from "@subboost/core/subscription/imported-node-controls";
 import { buildProxyProvidersFromConfig } from "@subboost/core/subscription/proxy-providers";
 import { resolveNodeNameFilter } from "@subboost/core/subscription/node-name-filter";
+import {
+  filterNodesByDisabledSources,
+  getDisabledSourceIds,
+} from "@subboost/core/subscription/node-source-state";
 import { ensureCustomRuleId, isCustomRuleType } from "@subboost/core/rules/custom-rule-utils";
 import { normalizeCustomRuleValue } from "@subboost/core/rules/custom-rule-value";
 import { supportsNoResolve } from "@subboost/core/rules/custom-rule-types";
@@ -330,7 +334,13 @@ export function buildGenerateOptionsFromConfig(
 
   const dialerProxyGroups = normalizeDialerProxyGroups(config.dialerProxyGroups);
   const proxyGroupOrder = normalizeProxyGroupOrder(config.proxyGroupOrder);
-  const { effectiveNodes, hasActiveRules } = resolveNodeNameFilter(opts.nodes, config.nodeNameFilter);
+  const disabledSourceIds = getDisabledSourceIds(
+    Array.isArray(config.sources) ? (config.sources as Array<{ id?: unknown; enabled?: unknown }>) : []
+  );
+  const { effectiveNodes, hasActiveRules } = resolveNodeNameFilter(
+    filterNodesByDisabledSources(opts.nodes, disabledSourceIds),
+    config.nodeNameFilter
+  );
   const groupListeners = normalizeGroupListeners(config.groupListeners);
   const sanitizedNodes = stripImportedNodeControlFieldsFromList(effectiveNodes);
   const proxyGroupAdvanced = isRecord(config.proxyGroupAdvanced)

@@ -30,6 +30,34 @@ describe("subscription config utils", () => {
     });
   });
 
+  it("excludes disabled-source nodes and proxy providers from generate options", () => {
+    const options = buildGenerateOptionsFromConfig(
+      {
+        sources: [
+          { id: "off", type: "url", content: "https://off.example.com/sub", enabled: false },
+          {
+            id: "provider-off",
+            type: "url",
+            content: "https://provider.example.com/sub",
+            useProxyProviders: true,
+            enabled: false,
+          },
+          { id: "on", type: "url", content: "https://on.example.com/sub" },
+        ],
+      },
+      {
+        nodes: [
+          node({ name: "OffOnly", _sourceIds: ["off"] } as Partial<ParsedNode>),
+          node({ name: "Shared", _sourceIds: ["off", "on"] } as Partial<ParsedNode>),
+          node({ name: "Manual" }),
+        ],
+      }
+    );
+
+    expect(options.nodes.map((item) => item.name)).toEqual(["Shared", "Manual"]);
+    expect(options.proxyProviders).toBeUndefined();
+  });
+
   it("builds generate options from persisted config and strips imported node controls", () => {
     const options = buildGenerateOptionsFromConfig(
       {

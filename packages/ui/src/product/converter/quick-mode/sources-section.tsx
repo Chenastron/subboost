@@ -9,7 +9,7 @@ import { Badge } from "@subboost/ui/components/ui/badge";
 import { cn } from "@subboost/ui/lib/utils";
 import { SubscriptionImportErrorBadge } from "@subboost/ui/product/converter/subscription-import-error";
 import { buildSourceDisplayLabel } from "@subboost/ui/product/converter/source-display-label";
-import { AddSourceMenu, SourceStatusPopover, SourceTypeChoices } from "@subboost/ui/product/converter/source-controls";
+import { AddSourceMenu, SourceEnabledSwitch, SourceStatusPopover, SourceTypeChoices } from "@subboost/ui/product/converter/source-controls";
 import { SourceEditorDialog } from "@subboost/ui/product/converter/source-editor-dialog";
 import { useSubscriptionSourcesController } from "@subboost/ui/product/converter/use-subscription-sources-controller";
 import { sourceTypeInfo } from "./constants";
@@ -52,7 +52,7 @@ export function SourcesSection() {
           });
           const sourceNodes = nodesBySourceId.get(source.id) ?? [];
           return (
-            <div key={source.id} className="flex flex-col gap-1.5 flex-shrink-0">
+            <div key={source.id} className={cn("flex flex-col gap-1.5 flex-shrink-0", source.enabled === false && "opacity-55")}>
               {/* Source Header */}
               <div className="flex items-center justify-between">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -70,6 +70,10 @@ export function SourcesSection() {
                       备注：{source.note.trim()}
                     </span>
                   )}
+                  <SourceEnabledSwitch
+                    source={source}
+                    onToggle={(enabled) => updateSourceMeta(source.id, { enabled })}
+                  />
                   {!formNodes && <SourceStatusPopover source={source} nodes={sourceNodes} />}
                   {(source.errorInfo || source.error) && (
                     <SubscriptionImportErrorBadge errorInfo={source.errorInfo} errorMessage={source.error} />

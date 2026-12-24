@@ -188,6 +188,7 @@ export function useEditingSubscriptionLoader({
               const lastParsedContent = (item as any).lastParsedContent;
               const tag = (item as any).tag;
               const note = (item as any).note;
+              const enabled = (item as any).enabled;
               const nameTemplate = (item as any).nameTemplate;
               const useProxyProviders = (item as any).useProxyProviders;
               const userinfoUrl = (item as any).userinfoUrl;
@@ -216,6 +217,7 @@ export function useEditingSubscriptionLoader({
                     : undefined,
                 tag: typeof tag === "string" && tag.trim() ? tag.trim() : undefined,
                 note: typeof note === "string" && note.trim() ? note.trim() : undefined,
+                enabled: enabled === false ? false : undefined,
                 nameTemplate: typeof nameTemplate === "string" && nameTemplate.trim() ? nameTemplate.trim() : undefined,
                 subscriptionUserInfo: hasSubscriptionUserInfo(subscriptionUserInfo) ? subscriptionUserInfo : undefined,
                 useProxyProviders: t === "url" && useProxyProviders === true ? true : undefined,
@@ -239,6 +241,7 @@ export function useEditingSubscriptionLoader({
               lastParsedContent?: string;
               tag?: string;
               note?: string;
+              enabled?: boolean;
               nameTemplate?: string;
               subscriptionUserInfo?: SubscriptionUserInfo;
               useProxyProviders?: boolean;
@@ -307,6 +310,7 @@ export function useEditingSubscriptionLoader({
               ...(lastParsedContent ? { lastParsedContent } : {}),
               ...(typeof s.tag === "string" && s.tag.trim() ? { tag: s.tag.trim() } : {}),
               ...(typeof s.note === "string" && s.note.trim() ? { note: s.note.trim() } : {}),
+              ...(s.enabled === false ? { enabled: false } : {}),
               ...(typeof s.nameTemplate === "string" && s.nameTemplate.trim() ? { nameTemplate: s.nameTemplate.trim() } : {}),
               ...(hasSubscriptionUserInfo(s.subscriptionUserInfo) ? { subscriptionUserInfo: s.subscriptionUserInfo } : {}),
               ...(s.type === "url" && s.useProxyProviders ? { useProxyProviders: true } : {}),

@@ -13,6 +13,10 @@ import {
   DEFAULT_NODE_NAME_FILTER_CONFIG,
   resolveNodeNameFilter,
 } from "@subboost/core/subscription/node-name-filter";
+import {
+  filterNodesByDisabledSources,
+  getDisabledSourceIds,
+} from "@subboost/core/subscription/node-source-state";
 import { useConfigStore, type SubscriptionSource } from "@subboost/ui/store/config-store";
 import { useProductInteractionAdapter } from "@subboost/ui/product/interactions";
 import { SectionHeader } from "../section-header";
@@ -25,6 +29,7 @@ const ORIGIN_NAME_KEY = "_originName";
 const LISTENER_PORT_WARNING_STORAGE_KEY = "subboost.listenerPortWarningAccepted";
 
 function canGenerateProxyProvider(source: SubscriptionSource): boolean {
+  if (source.enabled === false) return false;
   if (source.type !== "url" || source.useProxyProviders !== true) return false;
   const content = typeof source.content === "string" ? source.content.trim() : "";
   if (!content) return false;
@@ -84,8 +89,12 @@ export function NodeManagementSection({
       (normalizedNodeNameFilter.excludeEnabled !== false ? normalizedNodeNameFilter.excludeRegexes.length : 0)
     : 0;
   const nodeNameFilterResult = React.useMemo(
-    () => resolveNodeNameFilter(nodes, normalizedNodeNameFilter),
-    [nodes, normalizedNodeNameFilter]
+    () =>
+      resolveNodeNameFilter(
+        filterNodesByDisabledSources(nodes, getDisabledSourceIds(sources)),
+        normalizedNodeNameFilter
+      ),
+    [nodes, normalizedNodeNameFilter, sources]
   );
   const effectiveNodes = nodeNameFilterResult.effectiveNodes;
   const hasProxyProviders = React.useMemo(

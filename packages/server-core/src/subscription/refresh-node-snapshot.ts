@@ -149,6 +149,12 @@ export async function refreshNodeSnapshot(
     Object.assign(subscriptionInfo, aggregated);
   };
   const setSourceUserInfoContribution = (sourceId: string, info: SubscriptionUserInfo | undefined) => {
+    // 停用的源照常刷新、单源流量照常更新，但不计入总流量汇总。
+    if (savedSources.find((source) => source.id === sourceId)?.enabled === false) {
+      sourceUserInfoContributions.delete(sourceId);
+      recomputeSubscriptionInfo();
+      return;
+    }
     const normalized = normalizeSubscriptionUserInfo(info);
     if (hasSubscriptionUserInfo(normalized)) {
       sourceUserInfoContributions.set(sourceId, normalized);
