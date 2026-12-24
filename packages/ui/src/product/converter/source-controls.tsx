@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@subboost/ui/components/ui/popover";
 import { cn } from "@subboost/ui/lib/utils";
+import { Switch } from "@subboost/ui/components/ui/switch";
 import { getSubscriptionUserInfoDisplay } from "@subboost/ui/product/subscription/subscription-userinfo-display";
 import type { SourceType, SubscriptionSource } from "@subboost/ui/store/config-store";
 import { formNodeSourceInfo, sourceTypeInfo } from "./source-type-info";
@@ -67,6 +68,27 @@ export function SourceTypeChoices({
         );
       })}
     </ChoiceGroup>
+  );
+}
+
+export function SourceEnabledSwitch({
+  source,
+  onToggle,
+}: {
+  source: SubscriptionSource;
+  onToggle: (enabled: boolean) => void;
+}) {
+  const enabled = source.enabled !== false;
+  return (
+    <span className="flex shrink-0 items-center gap-1.5" title={enabled ? "停用此源：节点不进节点管理与转换后的订阅" : "启用此源"}>
+      <Switch
+        checked={enabled}
+        onCheckedChange={onToggle}
+        aria-label={enabled ? "停用此导入源" : "启用此导入源"}
+        className="h-4 w-7 [&>span]:h-3 [&>span]:w-3 [&>span[data-state=checked]]:translate-x-3"
+      />
+      {!enabled && <span className="text-xs text-amber-400/90">已停用</span>}
+    </span>
   );
 }
 

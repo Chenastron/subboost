@@ -1,6 +1,10 @@
 import { generateClashYaml } from "@subboost/core/generator";
 import { stripImportedNodeControlFieldsFromList } from "@subboost/core/subscription/imported-node-controls";
 import { resolveNodeNameFilter } from "@subboost/core/subscription/node-name-filter";
+import {
+  filterNodesByDisabledSources,
+  getDisabledSourceIds,
+} from "@subboost/core/subscription/node-source-state";
 import type { ParsedNode } from "@subboost/core/types/node";
 import type { ConfigState } from "./definitions";
 
@@ -11,6 +15,7 @@ function buildProxyProvidersFromSources(
 
   for (const source of state.sources) {
     if (!source || source.type !== "url" || !source.useProxyProviders) continue;
+    if (source.enabled === false) continue;
     const url = typeof source.content === "string" ? source.content.trim() : "";
     if (!url) continue;
 
@@ -93,7 +98,10 @@ export function computeGeneratedYamlResult(state: ConfigState): GeneratedYamlRes
   const proxyProviders = buildProxyProvidersFromSources(state);
 
   try {
-    const { effectiveNodes, hasActiveRules } = resolveNodeNameFilter(state.nodes, state.nodeNameFilter);
+    const { effectiveNodes, hasActiveRules } = resolveNodeNameFilter(
+      filterNodesByDisabledSources(state.nodes, getDisabledSourceIds(state.sources)),
+      state.nodeNameFilter
+    );
     const hasPreviewContent = effectiveNodes.length > 0 || Boolean(proxyProviders);
     const yaml = generateClashYaml(
       buildGenerateClashYamlOptions(state, proxyProviders, effectiveNodes, hasActiveRules)

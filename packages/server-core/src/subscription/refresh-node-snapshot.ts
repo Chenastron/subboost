@@ -309,7 +309,8 @@ export async function refreshNodeSnapshot(
   const refreshedSavedSources = savedSources.map((source) => {
     const usage = currentUsage.get(source.id);
     if (usage) {
-      mergeSubscriptionUserInfo(subscriptionInfo, usage);
+      // 停用的源照常刷新、单源流量照常更新，但不计入总流量汇总。
+      if (source.enabled !== false) mergeSubscriptionUserInfo(subscriptionInfo, usage);
       return { ...source, subscriptionUserInfo: usage };
     }
     if (refreshedIds.has(source.id)) delete source.subscriptionUserInfo;

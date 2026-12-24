@@ -164,4 +164,20 @@ describe("normalizeSavedSourcesForPersistence", () => {
       { id: "bad", type: "url", content: "https://example.com/sub2" },
     ]);
   });
+
+  it("preserves enabled=false and drops enabled=true/absent (default enabled)", () => {
+    expect(
+      normalizeSavedSourcesForPersistence([
+        { id: "off", type: "url", content: "https://example.com/sub", enabled: false },
+        { id: "on", type: "yaml", content: "proxies: []", enabled: true },
+        { id: "legacy", type: "nodes", content: "ss://x@example.com:8388#N" },
+        { id: "bad", type: "url", content: "https://example.com/sub2", enabled: "false" },
+      ])
+    ).toEqual([
+      { id: "off", type: "url", content: "https://example.com/sub", enabled: false },
+      { id: "on", type: "yaml", content: "proxies: []" },
+      { id: "legacy", type: "nodes", content: "ss://x@example.com:8388#N" },
+      { id: "bad", type: "url", content: "https://example.com/sub2" },
+    ]);
+  });
 });

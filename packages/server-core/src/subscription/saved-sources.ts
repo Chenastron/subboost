@@ -20,6 +20,8 @@ export type SavedSource = {
   nameTemplate?: string;
   // 用户备注：仅用于界面展示，不参与节点生成
   note?: string;
+  // 启用开关：缺省/true 启用；false 时照常刷新存储，但节点不进节点管理与生成配置
+  enabled?: boolean;
   lastParsedContent?: string;
   lastParsedTag?: string;
   lastParsedNameTemplate?: string;
@@ -102,6 +104,7 @@ export function normalizeSavedSourcesForPersistence(
       ...(tag ? { tag } : {}),
       ...(nameTemplate ? { nameTemplate } : {}),
       ...(note ? { note } : {}),
+      ...(record.enabled === false ? { enabled: false } : {}),
       ...(lastParsedContent
         ? { lastParsedContent: type === "url" ? normalizeUrlContent(lastParsedContent) : lastParsedContent }
         : {}),

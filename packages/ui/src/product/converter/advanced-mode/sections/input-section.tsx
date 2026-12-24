@@ -10,7 +10,7 @@ import { Input } from "@subboost/ui/components/ui/input";
 import { Textarea } from "@subboost/ui/components/ui/textarea";
 import { cn } from "@subboost/ui/lib/utils";
 import { buildSourceDisplayLabel } from "@subboost/ui/product/converter/source-display-label";
-import { AddSourceMenu, SourceStatusPopover, SourceTypeChoices } from "@subboost/ui/product/converter/source-controls";
+import { AddSourceMenu, SourceEnabledSwitch, SourceStatusPopover, SourceTypeChoices } from "@subboost/ui/product/converter/source-controls";
 import { useSubscriptionSourcesController } from "@subboost/ui/product/converter/use-subscription-sources-controller";
 import { sourceTypeInfo } from "../constants";
 import { SectionHeader } from "../section-header";
@@ -75,7 +75,7 @@ export function InputSection({
             });
             const sourceNodes = nodesBySourceId.get(source.id) ?? [];
             return (
-              <div key={source.id} className="space-y-1">
+              <div key={source.id} className={cn("space-y-1", source.enabled === false && "opacity-55")}>
                 <div className="flex items-center justify-between">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                     <SourceTypeChoices
@@ -93,6 +93,10 @@ export function InputSection({
                         备注：{source.note.trim()}
                       </span>
                     )}
+                    <SourceEnabledSwitch
+                      source={source}
+                      onToggle={(enabled) => updateSourceMeta(source.id, { enabled })}
+                    />
                     {!formNodes && <SourceStatusPopover source={source} nodes={sourceNodes} />}
                     {(source.errorInfo || source.error) && (
                       <SubscriptionImportErrorBadge errorInfo={source.errorInfo} errorMessage={source.error} />

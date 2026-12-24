@@ -316,6 +316,7 @@ export function useSubscriptionLink({
       const subscriptionInfo: SubscriptionUserInfo = {};
       const sourceSubscriptionInfoById = new Map<string, SubscriptionUserInfo>();
       for (const source of storeSources) {
+        if (source.enabled === false) continue;
         const sourceNodes = nodes.filter((node) => getNodeSourceIds(node).includes(source.id));
         const resolvedSourceInfo = resolveSubscriptionUserInfo(source.subscriptionUserInfo, sourceNodes);
         if (!hasSubscriptionUserInfo(resolvedSourceInfo)) continue;
@@ -359,6 +360,7 @@ export function useSubscriptionLink({
                       : s.content,
                   ...(typeof s.tag === "string" && s.tag.trim() ? { tag: s.tag.trim() } : {}),
                   ...(typeof s.note === "string" && s.note.trim() ? { note: s.note.trim() } : {}),
+                  ...(s.enabled === false ? { enabled: false } : {}),
                   nameTemplate:
                     typeof s.nameTemplate === "string" && s.nameTemplate.trim()
                       ? s.nameTemplate.trim()

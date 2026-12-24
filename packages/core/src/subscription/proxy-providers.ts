@@ -24,6 +24,7 @@ export function buildProxyProvidersFromConfig(
     const item = raw as Record<string, unknown>;
     if (item.type !== "url") continue;
     if (item.useProxyProviders !== true) continue;
+    if (item.enabled === false) continue;
 
     const url =
       typeof item.content === "string"

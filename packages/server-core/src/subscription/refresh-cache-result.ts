@@ -5,6 +5,10 @@ import {
 } from "@subboost/core/subscription/config-utils";
 import { buildProxyProvidersFromConfig } from "@subboost/core/subscription/proxy-providers";
 import { resolveNodeNameFilter } from "@subboost/core/subscription/node-name-filter";
+import {
+  filterNodesByDisabledSources,
+  getDisabledSourceIds,
+} from "@subboost/core/subscription/node-source-state";
 import { reconcileNodeNameReferences } from "@subboost/core/subscription/node-name-references";
 import type { ParsedNode } from "@subboost/core/types/node";
 import type { SubscriptionResponseInfo } from "@subboost/core/subscription/subscription-response-info";
@@ -58,8 +62,12 @@ export function prepareRefreshCacheResult(params: {
     proxyProviders,
     nodeCount: params.snapshot.nodes.length,
   };
-  const nodeNameFilterResult = resolveNodeNameFilter(
+  const nodesFromEnabledSources = filterNodesByDisabledSources(
     params.snapshot.nodes,
+    getDisabledSourceIds(params.snapshot.savedSources)
+  );
+  const nodeNameFilterResult = resolveNodeNameFilter(
+    nodesFromEnabledSources,
     params.config.nodeNameFilter
   );
 
@@ -80,7 +88,11 @@ export function prepareRefreshCacheResult(params: {
     };
   }
 
-  if (nodeNameFilterResult.effectiveCount === 0 && !hasProxyProviders) {
+  // 全部节点都因源停用被排除时是用户有意为之，允许生成空配置并持久化，
+  // 否则刷新会一直失败、旧缓存里的停用节点反而继续出现在订阅里。
+  const intentionallyEmpty =
+    nodesFromEnabledSources.length === 0 && params.snapshot.nodes.length > 0;
+  if (nodeNameFilterResult.effectiveCount === 0 && !hasProxyProviders && !intentionallyEmpty) {
     return {
       ok: false,
       reason: "empty_result",
