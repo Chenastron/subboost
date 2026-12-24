@@ -88,6 +88,11 @@ export function InputSection({
                     <span className="min-w-0 text-xs text-fg-50 [overflow-wrap:anywhere]">
                       {sourceDisplayLabel}
                     </span>
+                    {source.note?.trim() && (
+                      <span className="min-w-0 text-xs text-fg-40 [overflow-wrap:anywhere]" title={`备注：${source.note.trim()}`}>
+                        备注：{source.note.trim()}
+                      </span>
+                    )}
                     {!formNodes && <SourceStatusPopover source={source} nodes={sourceNodes} />}
                     {(source.errorInfo || source.error) && (
                       <SubscriptionImportErrorBadge errorInfo={source.errorInfo} errorMessage={source.error} />

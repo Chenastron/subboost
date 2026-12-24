@@ -18,6 +18,8 @@ export type SavedSource = {
   subscriptionUserInfo?: SubscriptionUserInfo;
   tag?: string;
   nameTemplate?: string;
+  // 用户备注：仅用于界面展示，不参与节点生成
+  note?: string;
   lastParsedContent?: string;
   lastParsedTag?: string;
   lastParsedNameTemplate?: string;
@@ -83,6 +85,7 @@ export function normalizeSavedSourcesForPersistence(
     const subscriptionUserInfo = normalizeSavedSourceUserInfo(record.subscriptionUserInfo);
     const tag = toTrimmedString(record.tag);
     const nameTemplate = toTrimmedString(record.nameTemplate);
+    const note = toTrimmedString(record.note);
     const lastParsedContent = toTrimmedString(record.lastParsedContent);
     const lastParsedTag = toTrimmedString(record.lastParsedTag);
     const lastParsedNameTemplate = toTrimmedString(record.lastParsedNameTemplate);
@@ -98,6 +101,7 @@ export function normalizeSavedSourcesForPersistence(
       ...(subscriptionUserInfo ? { subscriptionUserInfo } : {}),
       ...(tag ? { tag } : {}),
       ...(nameTemplate ? { nameTemplate } : {}),
+      ...(note ? { note } : {}),
       ...(lastParsedContent
         ? { lastParsedContent: type === "url" ? normalizeUrlContent(lastParsedContent) : lastParsedContent }
         : {}),

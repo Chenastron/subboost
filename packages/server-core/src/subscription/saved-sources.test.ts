@@ -148,4 +148,20 @@ describe("normalizeSavedSourcesForPersistence", () => {
       },
     ]);
   });
+
+  it("preserves source notes for every source type and drops blank notes", () => {
+    expect(
+      normalizeSavedSourcesForPersistence([
+        { id: "u", type: "url", content: "https://example.com/sub", note: "  主力机场，月底到期  " },
+        { id: "y", type: "yaml", content: "proxies: []", note: "自建" },
+        { id: "n", type: "nodes", content: "ss://x@example.com:8388#N", note: "   " },
+        { id: "bad", type: "url", content: "https://example.com/sub2", note: 42 },
+      ])
+    ).toEqual([
+      { id: "u", type: "url", content: "https://example.com/sub", note: "主力机场，月底到期" },
+      { id: "y", type: "yaml", content: "proxies: []", note: "自建" },
+      { id: "n", type: "nodes", content: "ss://x@example.com:8388#N" },
+      { id: "bad", type: "url", content: "https://example.com/sub2" },
+    ]);
+  });
 });
