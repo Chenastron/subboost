@@ -26,6 +26,7 @@ import {
 } from "@subboost/core/subscription/node-name-filter";
 import { getActiveProductApiAdapter } from "@subboost/ui/product/api-adapter";
 import {
+  getNodeNote,
   getNodeSourceIds,
   makeUniqueName,
   ORIGIN_NAME_KEY,
@@ -76,6 +77,8 @@ export interface SubscriptionSource {
   tag?: string;
   // 节点命名模板：支持 {tag} / {name}
   nameTemplate?: string;
+  // 用户备注：仅用于界面展示，不参与节点生成
+  note?: string;
   // URL 源使用 proxy-providers 模式：不在 SubBoost 内拉取/解析节点，仅在最终配置中写入 proxy-providers 供客户端拉取
   useProxyProviders?: boolean;
   // 独立的流量/到期元信息 URL（可选）
@@ -255,6 +258,7 @@ export interface ConfigActions {
   clearNodes: () => void;
   removeNode: (name: string) => void;
   renameNode: (oldName: string, newName: string) => void;
+  setNodeNote: (nodeName: string, note: string) => void;
   bulkRenameNodes: (renames: Array<{ oldName: string; newName: string }>) => void;
   restoreNodeName: (nodeName: string) => void;
   restoreDeletedNode: (originName: string) => void;
@@ -408,6 +412,7 @@ export {
   withUniqueNodeNames,
   ORIGIN_NAME_KEY,
   SOURCE_IDS_KEY,
+  getNodeNote,
   getNodeSourceIds,
   withNodeSourceId,
   withoutNodeSourceIds,

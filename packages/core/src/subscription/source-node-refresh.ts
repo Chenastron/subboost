@@ -6,6 +6,7 @@ import {
   getNodeOriginName,
   getNodeSourceIds,
   makeUniqueName,
+  NODE_NOTE_KEY,
   normalizeNodeOriginName,
   ORIGIN_NAME_KEY,
   SOURCE_IDS_KEY,
@@ -50,7 +51,9 @@ export function prepareSourceParsedNodes(
 
   return nodes.map((node) => {
     const sanitizedNode = stripImportedNodeControlFields(node);
-    const record = sanitizedNode as unknown as Record<string, unknown>;
+    // 备注是本地用户数据，上游订阅内容里同名字段不能冒充备注导入。
+    const { [NODE_NOTE_KEY]: _upstreamNote, ...record } =
+      sanitizedNode as unknown as Record<string, unknown>;
     const originName = getNodeOriginName(sanitizedNode).trim();
 
     const displayName = formatNodeNameFromTemplate({

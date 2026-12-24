@@ -2,6 +2,7 @@ import type { ParsedNode } from "@subboost/core/types/node";
 import { formatNodeNameFromTemplate } from "@subboost/core/node-name-template";
 import type { ConfigActions } from "../definitions";
 import { makeUniqueName } from "../definitions";
+import { withNodeNote } from "@subboost/core/subscription/node-source-state";
 import type { GetState, SetAndGenerateConfig, SetState } from "../store-types";
 
 type NodeActions = Pick<
@@ -13,6 +14,7 @@ type NodeActions = Pick<
   | "moveNode"
   | "setNodeOrder"
   | "renameNode"
+  | "setNodeNote"
   | "bulkRenameNodes"
   | "setListenerPort"
   | "bulkSetListenerPorts"
@@ -24,6 +26,20 @@ export function createNodeActions(
   setAndGenerateConfig: SetAndGenerateConfig
 ): NodeActions {
   return {
+    setNodeNote: (nodeName: string, note: string) => {
+      // 备注不进入生成配置，无需重新生成 YAML。
+      set((state) => {
+        let changed = false;
+        const nodes = state.nodes.map((node) => {
+          if (node.name !== nodeName) return node;
+          const next = withNodeNote(node, note);
+          if (next !== node) changed = true;
+          return next;
+        });
+        return changed ? { nodes } : state;
+      });
+    },
+
     clearNodes: () => {
       set({
         nodes: [],

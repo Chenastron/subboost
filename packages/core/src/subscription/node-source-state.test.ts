@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { ParsedNode } from "../types/node";
 import {
+  NODE_NOTE_KEY,
   ORIGIN_NAME_KEY,
   SOURCE_IDS_KEY,
+  getNodeNote,
   getNodeOriginName,
   getNodeSourceIds,
   keepOnlyValidNodeSourceIds,
   makeUniqueName,
   normalizeNodeOriginName,
+  withNodeNote,
   withNodeSourceId,
   withUniqueNodeNames,
   withoutNodeSourceIds,
@@ -76,5 +79,20 @@ describe("node source state helpers", () => {
       [SOURCE_IDS_KEY]: ["source-b"],
     });
     expect(keepOnlyValidNodeSourceIds(withA, new Set(["source-b"]))).toBeNull();
+  });
+
+  it("sets, trims and clears node notes", () => {
+    const base = node("Alpha");
+    expect(getNodeNote(base)).toBe("");
+
+    const noted = withNodeNote(base, "  看 Netflix 用  ");
+    expect(getNodeNote(noted)).toBe("看 Netflix 用");
+    expect(noted).toMatchObject({ [NODE_NOTE_KEY]: "看 Netflix 用" });
+    expect(withNodeNote(noted, "看 Netflix 用")).toBe(noted);
+
+    const cleared = withNodeNote(noted, "   ");
+    expect(getNodeNote(cleared)).toBe("");
+    expect(cleared).not.toHaveProperty(NODE_NOTE_KEY);
+    expect(withNodeNote(cleared, null)).toBe(cleared);
   });
 });

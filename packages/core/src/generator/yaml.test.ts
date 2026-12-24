@@ -302,4 +302,28 @@ describe("configToYaml", () => {
       ["+.z.example.com", "9.9.9.9"],
     ]);
   });
+
+  it("does not leak node notes into generated YAML", () => {
+    const yaml = configToYaml({
+      proxies: [
+        {
+          name: "Alpha",
+          type: "ss",
+          server: "ss.example.com",
+          port: 8388,
+          cipher: "aes-128-gcm",
+          password: "secret",
+          _note: "主力节点备注",
+          _originName: "Alpha",
+          _sourceIds: ["source-a"],
+        },
+      ],
+      "proxy-groups": [],
+      rules: ["MATCH,DIRECT"],
+    } as unknown as ClashConfig);
+
+    expect(yaml).toContain("Alpha");
+    expect(yaml).not.toContain("_note");
+    expect(yaml).not.toContain("主力节点备注");
+  });
 });

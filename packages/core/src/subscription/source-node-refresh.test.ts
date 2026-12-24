@@ -5,7 +5,7 @@ import {
   mergeParsedSourceNodes,
   prepareSourceParsedNodes,
 } from "./source-node-refresh";
-import { ORIGIN_NAME_KEY, SOURCE_IDS_KEY } from "./node-source-state";
+import { getNodeNote, NODE_NOTE_KEY, ORIGIN_NAME_KEY, SOURCE_IDS_KEY, withNodeNote } from "./node-source-state";
 import {
   mergeSubscriptionResponseInfo,
   normalizeSubscriptionResponseInfo,
@@ -658,5 +658,28 @@ describe("subscription response info helpers", () => {
         isAdmin: false,
       })
     ).toBe(48 * 60 * 60);
+  });
+
+  it("keeps node notes across a source refresh and ignores upstream notes", () => {
+    const stored = withNodeNote(
+      ssNode("Alpha", { [ORIGIN_NAME_KEY]: "Alpha", [SOURCE_IDS_KEY]: ["source-a"] }),
+      "主力节点"
+    );
+    const fresh = prepareSourceParsedNodes(
+      [ssNode("Alpha", { server: "new.example.com", [NODE_NOTE_KEY]: "上游冒充备注" })],
+      {}
+    );
+    expect(getNodeNote(fresh[0])).toBe("");
+
+    const result = mergeParsedSourceNodes([stored], fresh, [], { sourceId: "source-a" });
+    expect(result.nodes).toHaveLength(1);
+    expect(result.nodes[0]).toMatchObject({ server: "new.example.com" });
+    expect(getNodeNote(result.nodes[0])).toBe("主力节点");
+
+    // 清空备注后再刷新，备注不应复活
+    const cleared = withNodeNote(result.nodes[0], "");
+    const again = mergeParsedSourceNodes([cleared], fresh, [], { sourceId: "source-a" });
+    expect(getNodeNote(again.nodes[0])).toBe("");
+    expect(again.nodes[0]).not.toHaveProperty(NODE_NOTE_KEY);
   });
 });

@@ -56,6 +56,15 @@ export function SourceEditorDialog({
       <p className="text-[11px] text-fg-40">
         可用占位符：{"{tag}"}、{"{name}"}；留空则默认：{DEFAULT_NODE_NAME_TEMPLATE}
       </p>
+
+      <FormField label="备注">
+        <Input
+          value={source.note ?? ""}
+          onChange={(event) => onUpdateMeta(source.id, { note: event.target.value })}
+          placeholder="添加备注（可选，仅自己可见，不影响节点生成）"
+          className="text-xs"
+        />
+      </FormField>
     </>
   ) : null;
 
