@@ -26,7 +26,6 @@ import {
 } from "@subboost/core/subscription/node-name-filter";
 import { getActiveProductApiAdapter } from "@subboost/ui/product/api-adapter";
 import {
-  getNodeNote,
   getNodeSourceIds,
   makeUniqueName,
   ORIGIN_NAME_KEY,
@@ -258,7 +257,6 @@ export interface ConfigActions {
   clearNodes: () => void;
   removeNode: (name: string) => void;
   renameNode: (oldName: string, newName: string) => void;
-  setNodeNote: (nodeName: string, note: string) => void;
   bulkRenameNodes: (renames: Array<{ oldName: string; newName: string }>) => void;
   restoreNodeName: (nodeName: string) => void;
   restoreDeletedNode: (originName: string) => void;
@@ -412,7 +410,6 @@ export {
   withUniqueNodeNames,
   ORIGIN_NAME_KEY,
   SOURCE_IDS_KEY,
-  getNodeNote,
   getNodeSourceIds,
   withNodeSourceId,
   withoutNodeSourceIds,

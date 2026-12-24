@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronDown, ChevronUp, Pencil, RotateCcw, StickyNote, Trash2, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { Badge } from "@subboost/ui/components/ui/badge";
 import { IconButton } from "@subboost/ui/components/ui/icon-button";
 import { Input } from "@subboost/ui/components/ui/input";
@@ -10,7 +10,6 @@ import { toast } from "@subboost/ui/components/ui/toaster";
 import { formatNodeNameFromTemplate } from "@subboost/core/node-name-template";
 import { cn } from "@subboost/ui/lib/utils";
 import type { ParsedNode } from "@subboost/core/types/node";
-import { getNodeNote } from "@subboost/core/subscription/node-source-state";
 
 type NodeNameParts = {
   baseName: string;
@@ -51,11 +50,6 @@ export function NodeManagementNodeList({
   isListenerPortVisible,
   removeNode,
   restoreDeletedNode,
-  setNodeNote,
-  editingNoteNodeName,
-  setEditingNoteNodeName,
-  noteDraft,
-  setNoteDraft,
 }: {
   nodes: ParsedNode[];
   deletedMarkedNodes: DeletedMarkedNode[];
@@ -83,11 +77,6 @@ export function NodeManagementNodeList({
   isListenerPortVisible: boolean;
   removeNode: (nodeName: string) => void;
   restoreDeletedNode: (originName: string) => void;
-  setNodeNote: (nodeName: string, note: string) => void;
-  editingNoteNodeName: string | null;
-  setEditingNoteNodeName: (name: string | null) => void;
-  noteDraft: string;
-  setNoteDraft: (value: string) => void;
 }) {
   return (
     <>
@@ -126,16 +115,11 @@ export function NodeManagementNodeList({
                   renameNode(node.name, nextName);
                 };
 
-                const note = getNodeNote(node);
-                const isEditingNote = editingNoteNodeName === node.name;
-                const commitNote = () => {
-                  setNodeNote(node.name, noteDraft);
-                  setEditingNoteNodeName(null);
-                };
-
                 return (
-                  <div key={node.name} className="text-xs bg-ink/5 rounded px-2 py-1.5 group">
-                  <div className="flex items-center gap-2">
+                  <div
+                    key={node.name}
+                    className="flex items-center gap-2 text-xs bg-ink/5 rounded px-2 py-1.5 group"
+                  >
                     {editingNodeName === node.name ? (
                       <>
                         <ProtocolBadge type={node.type} />
@@ -312,21 +296,6 @@ export function NodeManagementNodeList({
                           </div>
                         </div>
                         <IconButton
-                          label={note ? "编辑备注" : "添加备注"}
-                          variant="ghost"
-                          onClick={() => {
-                            setEditingNoteNodeName(isEditingNote ? null : node.name);
-                            setNoteDraft(note);
-                          }}
-                          className={cn(
-                            "h-6 w-6 p-1 transition-colors",
-                            note ? "text-amber-300 hover:text-amber-200" : "text-fg-50 hover:text-amber-300"
-                          )}
-                          title={note ? `备注：${note}` : "添加备注"}
-                        >
-                          <StickyNote className="h-3 w-3" />
-                        </IconButton>
-                        <IconButton
                           label="重命名节点"
                           variant="ghost"
                           onClick={() => {
@@ -356,44 +325,6 @@ export function NodeManagementNodeList({
                         </IconButton>
                       </>
                     )}
-                  </div>
-                  {isEditingNote ? (
-                    <div className="flex items-center gap-1.5 pt-1.5">
-                      <Input
-                        value={noteDraft}
-                        onChange={(e) => setNoteDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") commitNote();
-                          else if (e.key === "Escape") setEditingNoteNodeName(null);
-                        }}
-                        placeholder="添加备注（留空保存则清空备注）"
-                        className="flex-1 h-6 text-xs bg-ink/10"
-                        autoFocus
-                      />
-                      <IconButton
-                        label="保存备注"
-                        variant="ghost"
-                        onClick={commitNote}
-                        className="h-6 w-6 p-1 text-green-400 hover:text-green-300"
-                      >
-                        <Check className="h-3 w-3" />
-                      </IconButton>
-                      <IconButton
-                        label="取消编辑备注"
-                        variant="ghost"
-                        onClick={() => setEditingNoteNodeName(null)}
-                        className="h-6 w-6 p-1 text-fg-30 hover:text-fg-50"
-                      >
-                        <X className="h-3 w-3" />
-                      </IconButton>
-                    </div>
-                  ) : (
-                    note && (
-                      <div className="pt-1 text-[11px] text-fg-40 [overflow-wrap:anywhere]" title={`备注：${note}`}>
-                        备注：{note}
-                      </div>
-                    )
-                  )}
                   </div>
                 );
               })}

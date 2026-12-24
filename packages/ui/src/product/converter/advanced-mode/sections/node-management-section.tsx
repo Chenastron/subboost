@@ -13,7 +13,7 @@ import {
   DEFAULT_NODE_NAME_FILTER_CONFIG,
   resolveNodeNameFilter,
 } from "@subboost/core/subscription/node-name-filter";
-import { getNodeNote, useConfigStore, type SubscriptionSource } from "@subboost/ui/store/config-store";
+import { useConfigStore, type SubscriptionSource } from "@subboost/ui/store/config-store";
 import { useProductInteractionAdapter } from "@subboost/ui/product/interactions";
 import { SectionHeader } from "../section-header";
 import { NodeManagementAutoProcessingDialog } from "./node-management/auto-processing-dialog";
@@ -69,7 +69,6 @@ export function NodeManagementSection({
     removeNode,
     restoreDeletedNode,
     renameNode,
-    setNodeNote,
     restoreNodeName,
     bulkRenameNodes,
     setNodeOrder,
@@ -126,8 +125,6 @@ export function NodeManagementSection({
 
   const [editingNodeName, setEditingNodeName] = React.useState<string | null>(null);
   const [editNodeValue, setEditNodeValue] = React.useState("");
-  const [editingNoteNodeName, setEditingNoteNodeName] = React.useState<string | null>(null);
-  const [noteDraft, setNoteDraft] = React.useState("");
   const [nameRulesOpen, setNameRulesOpen] = React.useState(false);
   const [nodeSearchKeyword, setNodeSearchKeyword] = React.useState("");
   const [listenerPortEnabled, setListenerPortEnabled] = React.useState(false);
@@ -205,9 +202,7 @@ export function NodeManagementSection({
   const visibleNodes = React.useMemo(() => {
     const keyword = nodeSearchKeyword.trim().toLowerCase();
     if (!keyword) return effectiveNodes;
-    return effectiveNodes.filter(
-      (node) => node.name.toLowerCase().includes(keyword) || getNodeNote(node).toLowerCase().includes(keyword)
-    );
+    return effectiveNodes.filter((node) => node.name.toLowerCase().includes(keyword));
   }, [effectiveNodes, nodeSearchKeyword]);
 
   const setEffectiveNodeOrder = React.useCallback(
@@ -592,11 +587,6 @@ export function NodeManagementSection({
             isListenerPortVisible={isListenerPortVisible}
             removeNode={removeNode}
             restoreDeletedNode={restoreDeletedNode}
-            setNodeNote={setNodeNote}
-            editingNoteNodeName={editingNoteNodeName}
-            setEditingNoteNodeName={setEditingNoteNodeName}
-            noteDraft={noteDraft}
-            setNoteDraft={setNoteDraft}
           />
         </div>
       )}

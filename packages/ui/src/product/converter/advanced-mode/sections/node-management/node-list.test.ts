@@ -13,7 +13,6 @@ vi.mock("lucide-react", () => ({
   ChevronUp: () => React.createElement("span", null, "ChevronUp"),
   Pencil: () => React.createElement("span", null, "Pencil"),
   RotateCcw: () => React.createElement("span", null, "RotateCcw"),
-  StickyNote: () => React.createElement("span", null, "StickyNote"),
   Trash2: () => React.createElement("span", null, "Trash2"),
   X: () => React.createElement("span", null, "X"),
 }));
@@ -113,11 +112,6 @@ function makeProps(overrides: Partial<React.ComponentProps<typeof NodeManagement
     isListenerPortVisible: true,
     removeNode: vi.fn(),
     restoreDeletedNode: vi.fn(),
-    setNodeNote: vi.fn(),
-    editingNoteNodeName: null,
-    setEditingNoteNodeName: vi.fn(),
-    noteDraft: "",
-    setNoteDraft: vi.fn(),
     ...overrides,
   };
 }
@@ -252,31 +246,5 @@ describe("NodeManagementNodeList", () => {
 
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "无法重命名该节点" }));
     expect(props.renameNode).not.toHaveBeenCalled();
-  });
-
-  it("shows node notes and commits note edits including clearing", () => {
-    const notedAlpha = { ...alpha, _note: "主力节点" } as ParsedNode;
-    const props = makeProps({
-      nodes: [notedAlpha, beta],
-      visibleNodes: [notedAlpha, beta],
-      editingNoteNodeName: alpha.name,
-      noteDraft: "  新备注  ",
-    });
-    const tree = renderTree(props);
-    const markup = renderToStaticMarkup(tree);
-    expect(markup).not.toContain(">备注：主力节点<");
-
-    const buttons = collectElements(tree, (element) => typeof element.props.label === "string");
-    expect(buttons.some((button) => button.props.label === "编辑备注")).toBe(true);
-    expect(buttons.some((button) => button.props.label === "添加备注")).toBe(true);
-
-    const input = collectInputs(tree).find((element) => element.props.autoFocus);
-    expect(input).toBeDefined();
-    input!.props.onKeyDown({ key: "Enter" });
-    expect(props.setNodeNote).toHaveBeenCalledWith(alpha.name, "  新备注  ");
-    expect(props.setEditingNoteNodeName).toHaveBeenCalledWith(null);
-
-    const displayProps = makeProps({ nodes: [notedAlpha, beta], visibleNodes: [notedAlpha, beta] });
-    expect(renderToStaticMarkup(renderTree(displayProps))).toContain(">备注：主力节点<");
   });
 });

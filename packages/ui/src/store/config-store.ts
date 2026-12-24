@@ -29,7 +29,6 @@ import {
 export {
   DEFAULT_BASE_CONFIG_YAML,
   PRESET_RELAY_NAMES,
-  getNodeNote,
   getNodeSourceIds,
 } from "./config-store/definitions";
 export type {

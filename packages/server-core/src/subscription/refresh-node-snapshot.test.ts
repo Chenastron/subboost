@@ -724,12 +724,11 @@ describe("refreshNodeSnapshot", () => {
     ]);
   });
 
-  it("preserves source notes and node notes across a refresh", async () => {
+  it("preserves source notes across a refresh", async () => {
     const storedNode = {
       ...node,
       _originName: "node-a",
       _sourceIds: ["url"],
-      _note: "主力节点",
     } as typeof node;
 
     const result = await refreshNodeSnapshot({
@@ -754,6 +753,6 @@ describe("refreshNodeSnapshot", () => {
 
     expect(result.savedSources[0]).toMatchObject({ id: "url", note: "主力机场" });
     expect(result.nodes).toHaveLength(1);
-    expect(result.nodes[0]).toMatchObject({ server: "new.example.com", _note: "主力节点" });
+    expect(result.nodes[0]).toMatchObject({ server: "new.example.com" });
   });
 });
