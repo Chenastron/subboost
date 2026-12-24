@@ -132,6 +132,31 @@ export async function refreshNodeSnapshot(
     .filter(Boolean) as ParsedNode[];
 
   const subscriptionInfo: SubscriptionResponseInfo = {};
+  // Traffic info is tracked per source and re-aggregated on every update,
+  // so a supplemental userinfo fetch for a source replaces that source's
+  // earlier contribution instead of being added on top of it (which
+  // doubled upload/download/total when both fetches returned the header).
+  const sourceUserInfoContributions = new Map<string, SubscriptionUserInfo>();
+  const recomputeSubscriptionInfo = () => {
+    const aggregated: SubscriptionUserInfo = {};
+    for (const info of sourceUserInfoContributions.values()) {
+      mergeSubscriptionUserInfo(aggregated, info);
+    }
+    delete subscriptionInfo.upload;
+    delete subscriptionInfo.download;
+    delete subscriptionInfo.total;
+    delete subscriptionInfo.expire;
+    Object.assign(subscriptionInfo, aggregated);
+  };
+  const setSourceUserInfoContribution = (sourceId: string, info: SubscriptionUserInfo | undefined) => {
+    const normalized = normalizeSubscriptionUserInfo(info);
+    if (hasSubscriptionUserInfo(normalized)) {
+      sourceUserInfoContributions.set(sourceId, normalized);
+    } else {
+      sourceUserInfoContributions.delete(sourceId);
+    }
+    recomputeSubscriptionInfo();
+  };
   const profileWebPageUrlState: StableMetadataState = { conflicted: false };
   const planNameState: StableMetadataState = { conflicted: false };
   const attemptedUrlFetch = savedSources.some((source) => source.type === "url" && !source.useProxyProviders);
@@ -192,10 +217,7 @@ export async function refreshNodeSnapshot(
 
   const mergeSourceSubscriptionInfo = (sourceId: string, info: SubscriptionUserInfo | undefined) => {
     updateSourceSubscriptionInfo(sourceId, info);
-    const normalized = normalizeSubscriptionUserInfo(info);
-    if (hasSubscriptionUserInfo(normalized)) {
-      mergeSubscriptionUserInfo(subscriptionInfo, normalized);
-    }
+    setSourceUserInfoContribution(sourceId, info);
   };
 
   const shouldFetchSupplementalUserInfoForSource = (source: SavedSource): boolean => {
@@ -238,9 +260,7 @@ export async function refreshNodeSnapshot(
         rawUserInfo,
         fetched.ok ? fetched.nodes : []
       );
-      if (hasSubscriptionUserInfo(resolvedUserInfo)) {
-        mergeSubscriptionUserInfo(subscriptionInfo, resolvedUserInfo);
-      }
+      setSourceUserInfoContribution(source.id, resolvedUserInfo);
 
       if (!fetched.ok || fetched.nodes.length === 0) {
         const errorInfo = fetched.errorInfo ?? null;
@@ -293,9 +313,7 @@ export async function refreshNodeSnapshot(
     try {
       const parsed = parseSubscription(source.content);
       const resolvedUserInfo = resolveSubscriptionUserInfo(undefined, parsed.nodes);
-      if (hasSubscriptionUserInfo(resolvedUserInfo)) {
-        mergeSubscriptionUserInfo(subscriptionInfo, resolvedUserInfo);
-      }
+      setSourceUserInfoContribution(source.id, resolvedUserInfo);
       if (parsed.nodes.length === 0) {
         recordFailedSource(source, "未解析到可用节点", { errorCategory: "parse" });
         continue;

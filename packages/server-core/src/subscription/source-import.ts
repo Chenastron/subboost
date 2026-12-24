@@ -264,6 +264,11 @@ export async function importSubscriptionFromUrl(
   const budget = createSubscriptionRequestBudget(timeoutMs);
   const diagnostics: SubscriptionSnapshotComparison[] = [];
   let best: ParsedAttempt | null = null;
+  // Some providers only return subscription-userinfo for certain client UAs
+  // (e.g. v2rayN) while another UA (e.g. mihomo) yields the most nodes.
+  // Keep the first userinfo header seen across attempts so picking the
+  // best node snapshot does not discard the traffic info.
+  let attemptUserInfoHeader: string | undefined;
 
   for (let index = 0; index < userAgents.length; index += 1) {
     const userAgent = userAgents[index];
@@ -274,6 +279,9 @@ export async function importSubscriptionFromUrl(
       maxBytes,
       fetchText: options.fetchText,
     });
+    if (!attemptUserInfoHeader && attempt.ok) {
+      attemptUserInfoHeader = attempt.headers["subscription-userinfo"];
+    }
     best = pickBetterAttempt(best, attempt, diagnostics);
   }
 
@@ -287,10 +295,15 @@ export async function importSubscriptionFromUrl(
     fetchText: options.fetchText,
   }, url).catch(() => ({}));
 
+  const headers = { ...best.headers, ...supplementalHeaders };
+  if (!headers["subscription-userinfo"] && attemptUserInfoHeader) {
+    headers["subscription-userinfo"] = attemptUserInfoHeader;
+  }
+
   return {
     ok: true,
     content: best.content,
-    headers: { ...best.headers, ...supplementalHeaders },
+    headers,
     parsedNodes: best.parsed.nodes,
     parseErrors: best.parsed.errors,
     diagnostics,

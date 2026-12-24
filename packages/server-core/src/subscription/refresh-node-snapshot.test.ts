@@ -355,6 +355,39 @@ describe("refreshNodeSnapshot", () => {
     });
   });
 
+  it("does not double-count userinfo when the supplemental fetch repeats the main fetch header", async () => {
+    const header = "upload=1024; download=2048; total=4096; expire=1893456000";
+    const fetchUrlUserInfo = vi.fn(async () => ({ "subscription-userinfo": header }));
+
+    const result = await refreshNodeSnapshot({
+      config: {
+        sources: [
+          {
+            id: "url",
+            type: "url",
+            content: "https://url.example.com/sub",
+            userinfoUrl: "https://url.example.com/sub",
+          },
+        ],
+      },
+      urls: [],
+      storedNodes: [],
+      fetchUrlNodes: vi.fn(async () => ({
+        ok: true,
+        nodes: [node],
+        headers: { "subscription-userinfo": header },
+      })),
+      fetchUrlUserInfo,
+    });
+
+    expect(result.subscriptionInfo).toMatchObject({
+      upload: 1024,
+      download: 2048,
+      total: 4096,
+      expire: 1893456000,
+    });
+  });
+
   it("updates per-source userinfo without copying it to unrelated sources", async () => {
     const fetchUrlNodes = vi
       .fn()

@@ -75,6 +75,29 @@ describe("importSubscriptionFromUrl", () => {
     expect(fetchText).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "mihomo/1.19.24" }));
   });
 
+  it("keeps subscription-userinfo from an earlier UA attempt when the best attempt has none", async () => {
+    const fetchText = vi.fn(async (request: SourceImportTransportRequest): Promise<SourceImportTransportResult> => {
+      if (request.userAgent.startsWith("v2rayN/")) {
+        return {
+          ok: true,
+          content: ssLink("Only Node"),
+          headers: { "subscription-userinfo": "upload=1024; download=2048; total=4096" },
+        };
+      }
+      // mihomo attempt yields more nodes but no userinfo header
+      return { ok: true, content: mihomoYaml, headers: { "content-type": "text/yaml" } };
+    });
+
+    const result = await importSubscriptionFromUrl(
+      { url: "https://example.com/sub.yaml" },
+      { fetchText }
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.headers["subscription-userinfo"]).toContain("total=4096");
+  });
+
   it("continues to Mihomo when the v2rayN response is link-only and may be incomplete", async () => {
     const fetchText = vi.fn(async (request: SourceImportTransportRequest): Promise<SourceImportTransportResult> => {
       if (request.userAgent.startsWith("v2rayN/")) {
