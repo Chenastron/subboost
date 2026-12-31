@@ -78,6 +78,8 @@ export function TemplatesSection({ templateUpload }: Props) {
   const [pickerSearch, setPickerSearch] = React.useState("");
   const selectedTemplate = selectedBuiltinTemplate(useConfigStore());
   const { user } = useUserStore();
+  const { mainSourceId } = useConfigStore();
+  const isMainSourceMode = Boolean(mainSourceId);
   const templateApi = useProductApiAdapter().templates;
   const interactions = useProductInteractionAdapter();
   const { applyingId: pickerApplyingId, apply } = useTemplateApplication({
@@ -285,6 +287,11 @@ export function TemplatesSection({ templateUpload }: Props) {
       {/* Template Selection */}
       <div className="space-y-1.5">
         <p className="text-xs text-fg-50">选择模板</p>
+        {isMainSourceMode ? (
+          <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200">
+            当前已设为主订阅模式：模板选择已禁用，配置骨架与分流体系实时沿用主订阅。
+          </div>
+        ) : (
         <div className="grid gap-1.5">
           {templates.map((template) => (
             <Card
@@ -365,6 +372,7 @@ export function TemplatesSection({ templateUpload }: Props) {
             />
           )}
         </div>
+        )}
       </div>
 
       <Dialog

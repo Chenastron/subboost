@@ -70,6 +70,7 @@ function sourceArray(value: unknown): SubscriptionSource[] | undefined {
       ...(typeof item.lastParsedNameTemplate === "string" ? { lastParsedNameTemplate: item.lastParsedNameTemplate } : {}),
       ...(typeof item.tag === "string" ? { tag: item.tag } : {}),
       ...(typeof item.note === "string" ? { note: item.note } : {}),
+      ...(typeof item.isMain === "boolean" ? { isMain: item.isMain } : {}),
       ...(typeof item.enabled === "boolean" ? { enabled: item.enabled } : {}),
       ...(typeof item.nameTemplate === "string" ? { nameTemplate: item.nameTemplate } : {}),
       ...(typeof item.useProxyProviders === "boolean" ? { useProxyProviders: item.useProxyProviders } : {}),
@@ -127,6 +128,8 @@ function hasMeaningfulConfig(state: ConfigState): boolean {
     hasRecordEntries(state.proxyGroupNameOverrides) ||
     state.proxyGroupOrder.length > 0 ||
     state.ruleOrder.length > 0 ||
+    Boolean(state.mainSourceId) ||
+    (state.mainRuleOrder?.length ?? 0) > 0 ||
     state.proxyGroupAdvancedModeEnabled !== initialState.proxyGroupAdvancedModeEnabled ||
     state.moduleRuleEditWarningAccepted !== initialState.moduleRuleEditWarningAccepted ||
     state.appliedTemplateId !== initialState.appliedTemplateId ||
@@ -166,6 +169,9 @@ function buildHandoffState(state: ConfigState): Partial<ConfigState> {
     proxyGroupNameOverrides: state.proxyGroupNameOverrides,
     proxyGroupOrder: state.proxyGroupOrder,
     ruleOrder: state.ruleOrder,
+    ...(state.mainSourceId ? { mainSourceId: state.mainSourceId } : {}),
+    ...(state.mainRuleOrder && state.mainRuleOrder.length > 0 ? { mainRuleOrder: state.mainRuleOrder } : {}),
+    ...(state.backupNonMainConfig ? { backupNonMainConfig: state.backupNonMainConfig } : {}),
     proxyGroupAdvancedModeEnabled: state.proxyGroupAdvancedModeEnabled,
     moduleRuleEditWarningAccepted: state.moduleRuleEditWarningAccepted,
     appliedTemplateId: state.appliedTemplateId,
@@ -230,6 +236,14 @@ function normalizeHandoffState(raw: unknown): Partial<ConfigState> | null {
   if (proxyGroupOrder) out.proxyGroupOrder = proxyGroupOrder;
   const ruleOrder = stringArray(raw.ruleOrder);
   if (ruleOrder) out.ruleOrder = ruleOrder;
+  if (typeof raw.mainSourceId === "string" && raw.mainSourceId.trim()) {
+    out.mainSourceId = raw.mainSourceId.trim();
+  }
+  const mainRuleOrder = stringArray(raw.mainRuleOrder);
+  if (mainRuleOrder) out.mainRuleOrder = mainRuleOrder;
+  if (raw.backupNonMainConfig && typeof raw.backupNonMainConfig === "object" && !Array.isArray(raw.backupNonMainConfig)) {
+    out.backupNonMainConfig = raw.backupNonMainConfig as Record<string, unknown>;
+  }
   if (typeof raw.moduleRuleEditWarningAccepted === "boolean") out.moduleRuleEditWarningAccepted = raw.moduleRuleEditWarningAccepted;
   if (typeof raw.appliedTemplateId === "string" || raw.appliedTemplateId === null) {
     out.appliedTemplateId = raw.appliedTemplateId;

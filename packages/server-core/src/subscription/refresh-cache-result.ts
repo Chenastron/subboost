@@ -10,6 +10,10 @@ import {
   getDisabledSourceIds,
 } from "@subboost/core/subscription/node-source-state";
 import { reconcileNodeNameReferences } from "@subboost/core/subscription/node-name-references";
+import {
+  generateMainSourceClashYaml,
+  qualifyMainSourceContent,
+} from "@subboost/core/subscription/main-source-mode";
 import type { ParsedNode } from "@subboost/core/types/node";
 import type { SubscriptionResponseInfo } from "@subboost/core/subscription/subscription-response-info";
 import type { RefreshNodeSnapshotResult } from "./refresh-node-snapshot";
@@ -111,12 +115,50 @@ export function prepareRefreshCacheResult(params: {
     }
   );
 
-  const generatedYaml = generateClashYaml(
-    buildGenerateOptionsFromConfig(refreshedConfig, {
-      nodes: params.snapshot.nodes,
-      proxyProviders,
-    })
-  );
+  let generatedYaml: string;
+
+  const rawRefreshedConfig = refreshedConfig as Record<string, unknown>;
+  const mainSourceId = typeof rawRefreshedConfig.mainSourceId === "string" ? rawRefreshedConfig.mainSourceId : null;
+  const mainSource = mainSourceId ? params.snapshot.savedSources.find((s) => s.id === mainSourceId) : null;
+
+  if (mainSource && mainSource.enabled !== false) {
+    const mainContent = mainSource.lastParsedContent || mainSource.content;
+    const qualification = qualifyMainSourceContent(mainSource, mainContent);
+    if (qualification.eligible && qualification.parsedConfig) {
+      const mainSourceNodeOriginNames = new Set(
+        params.snapshot.nodes
+          .filter((n) => ((n as Record<string, unknown>)._sourceIds as string[] | undefined)?.includes(mainSource.id))
+          .map((n) => {
+            const origin = (n as Record<string, unknown>)._originName;
+            return typeof origin === "string" ? origin.trim() : n.name.trim();
+          })
+      );
+
+      generatedYaml = generateMainSourceClashYaml({
+        mainParsedConfig: qualification.parsedConfig,
+        effectiveNodes: nodeNameFilterResult.effectiveNodes,
+        renameMap: params.snapshot.renameMap,
+        mainSourceNodeOriginNames,
+        customRules: Array.isArray(rawRefreshedConfig.customRules) ? (rawRefreshedConfig.customRules as any[]) : [],
+        mainRuleOrder: Array.isArray(rawRefreshedConfig.mainRuleOrder) ? (rawRefreshedConfig.mainRuleOrder as string[]) : [],
+      });
+    } else {
+      // 资格校验不通过或内容损坏时，若有旧成功配置则保留生成；否则回退标准生成
+      generatedYaml = generateClashYaml(
+        buildGenerateOptionsFromConfig(refreshedConfig, {
+          nodes: params.snapshot.nodes,
+          proxyProviders,
+        })
+      );
+    }
+  } else {
+    generatedYaml = generateClashYaml(
+      buildGenerateOptionsFromConfig(refreshedConfig, {
+        nodes: params.snapshot.nodes,
+        proxyProviders,
+      })
+    );
+  }
 
   return {
     ok: true,

@@ -190,6 +190,7 @@ export function useEditingSubscriptionLoader({
               const lastParsedContent = (item as any).lastParsedContent;
               const tag = (item as any).tag;
               const note = (item as any).note;
+              const isMain = (item as any).isMain;
               const enabled = (item as any).enabled;
               const nameTemplate = (item as any).nameTemplate;
               const useProxyProviders = (item as any).useProxyProviders;
@@ -219,6 +220,7 @@ export function useEditingSubscriptionLoader({
                     : undefined,
                 tag: typeof tag === "string" && tag.trim() ? tag.trim() : undefined,
                 note: typeof note === "string" && note.trim() ? note.trim() : undefined,
+                isMain: isMain === true ? true : undefined,
                 enabled: enabled === false ? false : undefined,
                 nameTemplate: typeof nameTemplate === "string" && nameTemplate.trim() ? nameTemplate.trim() : undefined,
                 subscriptionUserInfo: hasSubscriptionUserInfo(subscriptionUserInfo) ? subscriptionUserInfo : undefined,
@@ -243,6 +245,7 @@ export function useEditingSubscriptionLoader({
               lastParsedContent?: string;
               tag?: string;
               note?: string;
+              isMain?: boolean;
               enabled?: boolean;
               nameTemplate?: string;
               subscriptionUserInfo?: SubscriptionUserInfo;
@@ -312,6 +315,7 @@ export function useEditingSubscriptionLoader({
               ...(lastParsedContent ? { lastParsedContent } : {}),
               ...(typeof s.tag === "string" && s.tag.trim() ? { tag: s.tag.trim() } : {}),
               ...(typeof s.note === "string" && s.note.trim() ? { note: s.note.trim() } : {}),
+              ...(s.isMain === true ? { isMain: true } : {}),
               ...(s.enabled === false ? { enabled: false } : {}),
               ...(typeof s.nameTemplate === "string" && s.nameTemplate.trim() ? { nameTemplate: s.nameTemplate.trim() } : {}),
               ...(hasSubscriptionUserInfo(s.subscriptionUserInfo) ? { subscriptionUserInfo: s.subscriptionUserInfo } : {}),
@@ -515,6 +519,14 @@ export function useEditingSubscriptionLoader({
           }
           return out;
         })();
+        const mainSourceIdFromCfg = typeof (cfg as any).mainSourceId === "string" ? (cfg as any).mainSourceId.trim() : null;
+        const mainRuleOrderFromCfg = Array.isArray((cfg as any).mainRuleOrder)
+          ? ((cfg as any).mainRuleOrder as string[]).filter((k): k is string => typeof k === "string")
+          : [];
+        const backupNonMainConfigFromCfg =
+          (cfg as any).backupNonMainConfig && typeof (cfg as any).backupNonMainConfig === "object" && !Array.isArray((cfg as any).backupNonMainConfig)
+            ? ((cfg as any).backupNonMainConfig as Record<string, unknown>)
+            : null;
         const savedTemplateId = typeof cfg.appliedTemplateId === "string" ? cfg.appliedTemplateId.trim() : "";
         const appliedTemplateId = cfg.appliedTemplateId === null
           ? null
@@ -566,6 +578,9 @@ export function useEditingSubscriptionLoader({
             : state.proxyGroupNameOverrides,
           proxyGroupOrder: proxyGroupOrderFromCfg ? proxyGroupOrderFromCfg : state.proxyGroupOrder,
           ruleOrder: ruleOrderFromCfg.length > 0 ? ruleOrderFromCfg : state.ruleOrder,
+          mainSourceId: mainSourceIdFromCfg,
+          mainRuleOrder: mainRuleOrderFromCfg,
+          backupNonMainConfig: backupNonMainConfigFromCfg,
           listenerPorts: listenerPortsFromCfg,
           groupListeners: groupListenersFromCfg,
           appliedTemplateId,

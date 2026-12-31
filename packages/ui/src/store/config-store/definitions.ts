@@ -87,6 +87,8 @@ export interface SubscriptionSource {
   note?: string;
   // 启用开关：缺省/true 启用；false 时节点不进节点管理与生成配置
   enabled?: boolean;
+  // 主订阅标识：一个订阅下至多一个源为 true
+  isMain?: boolean;
   // URL 源使用 proxy-providers 模式：不在 SubBoost 内拉取/解析节点，仅在最终配置中写入 proxy-providers 供客户端拉取
   useProxyProviders?: boolean;
   // 独立的流量/到期元信息 URL（可选）
@@ -221,6 +223,9 @@ export interface ConfigState {
   // 用户可编辑规则窗口顺序
   // Key 格式：custom-rule:<id> / custom-rule-set:<id> / module:<moduleId>:<ruleId> / special:<id>
   ruleOrder: string[];
+  mainSourceId?: string | null;
+  mainRuleOrder?: string[];
+  backupNonMainConfig?: Record<string, unknown> | null;
 
   // 当前配置是否已确认过“编辑预设规则”风险提示；只影响 UI，不参与生成。
   moduleRuleEditWarningAccepted: boolean;
@@ -285,6 +290,8 @@ export interface ConfigActions {
   updateCustomRule: (id: string, rule: Partial<Omit<CustomRule, "id">>) => void;
   removeCustomRule: (index: number) => void;
   setRuleOrder: (order: string[], allRulesMode?: boolean) => void;
+  setMainSourceId: (id: string | null) => void;
+  setMainRuleOrder: (order: string[]) => void;
 
   // 自定义分流组
   addCustomProxyGroup: (group: Omit<CustomProxyGroup, "id">) => void;
@@ -396,6 +403,9 @@ export const initialState: ConfigState = {
   proxyGroupNameOverrides: {},
   proxyGroupOrder: [],
   ruleOrder: [],
+  mainSourceId: null,
+  mainRuleOrder: [],
+  backupNonMainConfig: null,
   moduleRuleEditWarningAccepted: false,
   appliedTemplateId: getBuiltinTemplateId("minimal"),
   dnsYaml: DEFAULT_BASE_CONFIG_YAML,

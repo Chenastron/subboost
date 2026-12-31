@@ -360,6 +360,7 @@ export function useSubscriptionLink({
                       : s.content,
                   ...(typeof s.tag === "string" && s.tag.trim() ? { tag: s.tag.trim() } : {}),
                   ...(typeof s.note === "string" && s.note.trim() ? { note: s.note.trim() } : {}),
+                  ...(s.isMain === true ? { isMain: true } : {}),
                   ...(s.enabled === false ? { enabled: false } : {}),
                   nameTemplate:
                     typeof s.nameTemplate === "string" && s.nameTemplate.trim()
@@ -400,6 +401,9 @@ export function useSubscriptionLink({
             hiddenProxyGroups,
             customRules,
             ruleOrder,
+            mainSourceId: useConfigStore.getState().mainSourceId,
+            mainRuleOrder: useConfigStore.getState().mainRuleOrder,
+            backupNonMainConfig: useConfigStore.getState().backupNonMainConfig,
             customProxyGroups,
             customRuleSets,
             builtinRuleEdits,

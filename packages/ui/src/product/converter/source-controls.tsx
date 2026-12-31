@@ -1,6 +1,6 @@
 "use client";
 
-import { HelpCircle, Menu, Plus } from "lucide-react";
+import { Crown, HelpCircle, Menu, Plus } from "lucide-react";
 import type { ParsedNode } from "@subboost/core/types/node";
 import { Button } from "@subboost/ui/components/ui/button";
 import { ChoiceChip, ChoiceGroup } from "@subboost/ui/components/ui/choice-group";
@@ -89,6 +89,57 @@ export function SourceEnabledSwitch({
       />
       {!enabled && <span className="text-xs text-amber-400/90">已停用</span>}
     </span>
+  );
+}
+
+export function SourceMainBadge({
+  source,
+  isMain,
+  qualificationReason,
+  onToggleMain,
+}: {
+  source: SubscriptionSource;
+  isMain: boolean;
+  qualificationReason?: string;
+  onToggleMain: () => void;
+}) {
+  if (isMain) {
+    return (
+      <button
+        type="button"
+        onClick={onToggleMain}
+        className="flex shrink-0 items-center gap-1 rounded-full border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition-colors"
+        title="主订阅：非节点配置实时沿用此源（点击取消主订阅）"
+        aria-label="取消主订阅"
+      >
+        <Crown className="h-3 w-3 text-amber-400" aria-hidden="true" />
+        主订阅
+      </button>
+    );
+  }
+
+  const eligible = !qualificationReason;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (eligible) {
+          onToggleMain();
+        }
+      }}
+      disabled={!eligible}
+      className={cn(
+        "flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors",
+        eligible
+          ? "border-ink/20 bg-ink/5 text-fg-50 hover:border-amber-500/40 hover:bg-amber-500/10 hover:text-amber-300 cursor-pointer"
+          : "border-ink/10 bg-transparent text-fg-20 cursor-not-allowed opacity-40"
+      )}
+      title={eligible ? "设为主订阅：生成配置除节点外实时沿用此源" : `不可设为主订阅：${qualificationReason}`}
+      aria-label={eligible ? "设为主订阅" : `不可设为主订阅：${qualificationReason}`}
+    >
+      <Crown className="h-3 w-3" aria-hidden="true" />
+      设为主订阅
+    </button>
   );
 }
 

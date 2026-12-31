@@ -2,6 +2,10 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { generateClashYaml } from "@subboost/core/generator";
 import { buildGenerateOptionsFromConfig, getEffectiveTestOptions } from "@subboost/core/subscription/config-utils";
 import { buildProxyProvidersFromConfig } from "@subboost/core/subscription/proxy-providers";
+import {
+  generateMainSourceClashYaml,
+  qualifyMainSourceContent,
+} from "@subboost/core/subscription/main-source-mode";
 import type { SubscriptionResponseInfo } from "@subboost/core/subscription/subscription-response-info";
 import type { ParsedNode } from "@subboost/core/types/node";
 import {
@@ -458,12 +462,50 @@ export async function generateSubscriptionYaml(token: string): Promise<Generated
   const { testUrl, testInterval } = getEffectiveTestOptions(secrets.config);
   const proxyProviders = buildProxyProvidersFromConfig(secrets.config, { testUrl, testInterval });
   if (secrets.nodes.length === 0 && !proxyProviders) return null;
-  const yaml = generateClashYaml(
-    buildGenerateOptionsFromConfig(secrets.config, {
-      nodes: secrets.nodes,
-      proxyProviders,
-    })
-  );
+
+  let yaml: string;
+  const config = secrets.config;
+  const mainSourceId = typeof config.mainSourceId === "string" ? config.mainSourceId : null;
+  const sources = Array.isArray(config.sources) ? (config.sources as Array<{ id?: string; enabled?: boolean; content?: string; lastParsedContent?: string }>) : [];
+  const mainSource = mainSourceId ? sources.find((s) => s.id === mainSourceId) : null;
+
+  if (mainSource && mainSource.enabled !== false) {
+    const mainContent = mainSource.lastParsedContent || mainSource.content || "";
+    const qualification = qualifyMainSourceContent(mainSource, mainContent);
+    if (qualification.eligible && qualification.parsedConfig) {
+      const mainSourceNodeOriginNames = new Set(
+        secrets.nodes
+          .filter((n) => ((n as Record<string, unknown>)._sourceIds as string[] | undefined)?.includes(mainSource.id!))
+          .map((n) => {
+            const origin = (n as Record<string, unknown>)._originName;
+            return typeof origin === "string" ? origin.trim() : (n as Record<string, unknown>).name as string;
+          })
+      );
+
+      yaml = generateMainSourceClashYaml({
+        mainParsedConfig: qualification.parsedConfig,
+        effectiveNodes: secrets.nodes,
+        mainSourceNodeOriginNames,
+        customRules: Array.isArray(config.customRules) ? (config.customRules as any[]) : [],
+        mainRuleOrder: Array.isArray(config.mainRuleOrder) ? (config.mainRuleOrder as string[]) : [],
+      });
+    } else {
+      yaml = generateClashYaml(
+        buildGenerateOptionsFromConfig(secrets.config, {
+          nodes: secrets.nodes,
+          proxyProviders,
+        })
+      );
+    }
+  } else {
+    yaml = generateClashYaml(
+      buildGenerateOptionsFromConfig(secrets.config, {
+        nodes: secrets.nodes,
+        proxyProviders,
+      })
+    );
+  }
+
   await prisma.subscription.update({ where: { id: row.id }, data: { lastAccessedAt: new Date() } });
   return {
     yaml,

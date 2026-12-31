@@ -5,6 +5,10 @@ import {
   filterNodesByDisabledSources,
   getDisabledSourceIds,
 } from "@subboost/core/subscription/node-source-state";
+import {
+  generateMainSourceClashYaml,
+  qualifyMainSourceContent,
+} from "@subboost/core/subscription/main-source-mode";
 import type { ParsedNode } from "@subboost/core/types/node";
 import type { ConfigState } from "./definitions";
 
@@ -102,6 +106,35 @@ export function computeGeneratedYamlResult(state: ConfigState): GeneratedYamlRes
       filterNodesByDisabledSources(state.nodes, getDisabledSourceIds(state.sources)),
       state.nodeNameFilter
     );
+
+    // 如果处于主订阅模式，检查主订阅源有效性并使用主订阅骨架生成
+    if (state.mainSourceId) {
+      const mainSource = state.sources.find((s) => s.id === state.mainSourceId);
+      if (mainSource && mainSource.enabled !== false) {
+        const qualification = qualifyMainSourceContent(mainSource, mainSource.lastParsedContent || mainSource.content);
+        if (qualification.eligible && qualification.parsedConfig) {
+          const mainSourceNodeOriginNames = new Set(
+            state.nodes
+              .filter((n) => ((n as Record<string, unknown>)._sourceIds as string[] | undefined)?.includes(mainSource.id))
+              .map((n) => {
+                const origin = (n as Record<string, unknown>)._originName;
+                return typeof origin === "string" ? origin.trim() : n.name.trim();
+              })
+          );
+
+          const yaml = generateMainSourceClashYaml({
+            mainParsedConfig: qualification.parsedConfig,
+            effectiveNodes,
+            mainSourceNodeOriginNames,
+            customRules: state.customRules,
+            mainRuleOrder: state.mainRuleOrder,
+          });
+
+          return { yaml, error: null };
+        }
+      }
+    }
+
     const hasPreviewContent = effectiveNodes.length > 0 || Boolean(proxyProviders);
     const yaml = generateClashYaml(
       buildGenerateClashYamlOptions(state, proxyProviders, effectiveNodes, hasActiveRules)

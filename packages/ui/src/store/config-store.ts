@@ -16,6 +16,7 @@ import { createDialerActions } from "./config-store/actions/dialer-actions";
 import { createSettingsActions } from "./config-store/actions/settings-actions";
 import { createGroupListenerActions } from "./config-store/actions/group-listener-actions";
 import { createHistoryActions } from "./config-store/actions/history-actions";
+import { createMainSourceActions } from "./config-store/actions/main-source-actions";
 import {
   CONFIG_DRAFT_GUEST_STORAGE_NAME,
   CONFIG_DRAFT_STORAGE_VERSION,
@@ -80,6 +81,7 @@ export const useConfigStore = create<ConfigState & ConfigActions>()(
         ...createDialerActions(set, get, setAndGenerateConfig),
         ...createSettingsActions(set, get, setAndGenerateConfig),
         ...createGroupListenerActions(set, get, setAndGenerateConfig),
+        ...createMainSourceActions(set, get, setAndGenerateConfig),
         ...createHistoryActions(set, get),
       };
     },

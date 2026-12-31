@@ -22,6 +22,8 @@ export type SavedSource = {
   note?: string;
   // 启用开关：缺省/true 启用；false 时照常刷新存储，但节点不进节点管理与生成配置
   enabled?: boolean;
+  // 主订阅标识：一个订阅下至多一个源为 true
+  isMain?: boolean;
   lastParsedContent?: string;
   lastParsedTag?: string;
   lastParsedNameTemplate?: string;
@@ -104,6 +106,7 @@ export function normalizeSavedSourcesForPersistence(
       ...(tag ? { tag } : {}),
       ...(nameTemplate ? { nameTemplate } : {}),
       ...(note ? { note } : {}),
+      ...(record.isMain === true ? { isMain: true } : {}),
       ...(record.enabled === false ? { enabled: false } : {}),
       ...(lastParsedContent
         ? { lastParsedContent: type === "url" ? normalizeUrlContent(lastParsedContent) : lastParsedContent }

@@ -12,6 +12,11 @@ import {
   hasFullRuleOrderKeys,
   type GeneratedRuleEntry,
 } from "@subboost/core/generator/rules";
+import {
+  buildMainSourceEffectiveRules,
+  parseMainSourceRuleItems,
+  qualifyMainSourceContent,
+} from "@subboost/core/subscription/main-source-mode";
 import { useConfigStore } from "@subboost/ui/store/config-store";
 import { getGeneratedPolicyTargetContext } from "@subboost/ui/store/config-store/generated-policy-targets";
 import { SectionHeader } from "../section-header";
@@ -55,13 +60,66 @@ export function RulesManagementSection({
     ruleOrder,
     generatedYaml,
     nodes,
+    sources,
+    mainSourceId,
+    mainRuleOrder,
     setRuleOrder,
+    setMainRuleOrder,
   } = useConfigStore();
+  const isMainSourceMode = Boolean(mainSourceId);
+  const mainSource = React.useMemo(() => {
+    const list = Array.isArray(sources) ? sources : [];
+    return list.find((s) => s.id === mainSourceId);
+  }, [sources, mainSourceId]);
+  const mainSourceQualification = React.useMemo(() => {
+    if (!mainSource) return null;
+    return qualifyMainSourceContent(mainSource, mainSource.lastParsedContent || mainSource.content);
+  }, [mainSource]);
   const [orderDrafts, setOrderDrafts] = React.useState<Record<string, string>>({});
   const allRulesMode = ruleOrder.length === 0 || hasFullRuleOrderKeys(ruleOrder);
 
   const policyContext = React.useMemo(() => getGeneratedPolicyTargetContext(generatedYaml, nodes), [generatedYaml, nodes]);
-  const entries = React.useMemo(
+
+  const mainSourceEntries = React.useMemo(() => {
+    if (!isMainSourceMode || !mainSourceQualification?.eligible || !mainSourceQualification.parsedConfig) {
+      return null;
+    }
+    const rawRules = Array.isArray(mainSourceQualification.parsedConfig.rules)
+      ? mainSourceQualification.parsedConfig.rules
+      : [];
+    const { ruleEntries } = buildMainSourceEffectiveRules({
+      mainRawRules: rawRules,
+      customRules,
+      mainRuleOrder,
+    });
+
+    return ruleEntries.map((e): GeneratedRuleEntry => {
+      const parts = e.text.split(",").map((s) => s.trim());
+      const type = parts[0] || "";
+      let summary = e.text;
+      let target = "";
+      if (type.toUpperCase() === "MATCH") {
+        target = parts[1] || "";
+        summary = "MATCH";
+      } else {
+        summary = parts[1] || e.text;
+        target = parts[2] || "";
+      }
+      return {
+        key: e.key,
+        text: e.text,
+        kind: e.isCustom ? "custom-rule" : e.isMatch ? "special" : "module",
+        sourceLabel: e.isCustom ? "自定义规则" : "主订阅规则",
+        summary,
+        target,
+        noResolve: e.text.toLowerCase().includes("no-resolve"),
+        editable: e.isCustom,
+        enabled: true,
+      };
+    });
+  }, [isMainSourceMode, mainSourceQualification, customRules, mainRuleOrder]);
+
+  const standardEntries = React.useMemo(
     () =>
       buildGeneratedRuleEntries({
         enabledModules: enabledProxyGroups,
@@ -91,6 +149,8 @@ export function RulesManagementSection({
     ]
   );
 
+  const entries = mainSourceEntries ?? standardEntries;
+
   const preMatchEntries = React.useMemo(
     () => entries.filter((entry) => entry.key !== "special:match"),
     [entries]
@@ -102,6 +162,11 @@ export function RulesManagementSection({
 
   const applyRuleOrder = React.useCallback(
     (nextRuleOrder: string[], allRulesMode?: boolean) => {
+      if (isMainSourceMode) {
+        setMainRuleOrder(nextRuleOrder);
+        setOrderDrafts({});
+        return;
+      }
       if (allRulesMode === false) setRuleOrder(nextRuleOrder, false);
       else setRuleOrder(nextRuleOrder);
       setOrderDrafts((prev) => {
@@ -112,7 +177,7 @@ export function RulesManagementSection({
         return next;
       });
     },
-    [editableKeys, setRuleOrder]
+    [editableKeys, isMainSourceMode, setMainRuleOrder, setRuleOrder]
   );
 
   const moveRule = React.useCallback(

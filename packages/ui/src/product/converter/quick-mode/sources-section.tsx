@@ -9,9 +9,12 @@ import { Badge } from "@subboost/ui/components/ui/badge";
 import { cn } from "@subboost/ui/lib/utils";
 import { SubscriptionImportErrorBadge } from "@subboost/ui/product/converter/subscription-import-error";
 import { buildSourceDisplayLabel } from "@subboost/ui/product/converter/source-display-label";
-import { AddSourceMenu, SourceEnabledSwitch, SourceStatusPopover, SourceTypeChoices } from "@subboost/ui/product/converter/source-controls";
+import { AddSourceMenu, SourceEnabledSwitch, SourceMainBadge, SourceStatusPopover, SourceTypeChoices } from "@subboost/ui/product/converter/source-controls";
 import { SourceEditorDialog } from "@subboost/ui/product/converter/source-editor-dialog";
 import { useSubscriptionSourcesController } from "@subboost/ui/product/converter/use-subscription-sources-controller";
+import { qualifyMainSourceContent } from "@subboost/core/subscription/main-source-mode";
+import { useConfigStore } from "@subboost/ui/store/config-store";
+import { toast } from "@subboost/ui/components/ui/toaster";
 import { sourceTypeInfo } from "./constants";
 
 export function SourcesSection() {
@@ -36,6 +39,7 @@ export function SourcesSection() {
     updateSourceMeta,
     updateSourceType,
   } = useSubscriptionSourcesController({ mode: "quick" });
+  const { mainSourceId, setMainSourceId } = useConfigStore();
 
   return (
     <>
@@ -74,6 +78,30 @@ export function SourcesSection() {
                     source={source}
                     onToggle={(enabled) => updateSourceMeta(source.id, { enabled })}
                   />
+                  {!formNodes && (() => {
+                    const isMain = source.id === mainSourceId;
+                    const qualification = qualifyMainSourceContent(source, source.lastParsedContent || source.content);
+                    return (
+                      <SourceMainBadge
+                        source={source}
+                        isMain={isMain}
+                        qualificationReason={qualification.eligible ? undefined : qualification.reason}
+                        onToggleMain={() => {
+                          if (isMain) {
+                            setMainSourceId(null);
+                            toast({ title: "已取消主订阅模式，已恢复进入前的编辑配置", variant: "info" });
+                          } else {
+                            try {
+                              setMainSourceId(source.id);
+                              toast({ title: "已将该源设为主订阅，非节点配置将实时沿用此源", variant: "success" });
+                            } catch (err) {
+                              toast({ title: err instanceof Error ? err.message : "设置主订阅失败", variant: "destructive" });
+                            }
+                          }
+                        }}
+                      />
+                    );
+                  })()}
                   {!formNodes && <SourceStatusPopover source={source} nodes={sourceNodes} />}
                   {(source.errorInfo || source.error) && (
                     <SubscriptionImportErrorBadge errorInfo={source.errorInfo} errorMessage={source.error} />

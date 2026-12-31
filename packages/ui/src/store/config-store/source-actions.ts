@@ -117,10 +117,30 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
       const nextIds = new Set(sources.map((s) => s.id));
       const removed = new Set(Array.from(prevIds).filter((id) => !nextIds.has(id)));
 
+      // 检查当前主订阅是否被删除或停用
+      const currentMainId = get().mainSourceId;
+      let cancelMainSource = false;
+      if (currentMainId) {
+        const target = sources.find((s) => s.id === currentMainId);
+        if (!target || target.enabled === false) {
+          cancelMainSource = true;
+        }
+      }
+
       if (removed.size === 0) {
         const prevEnabled = new Map(prev.map((s) => [s.id, s.enabled !== false]));
         const enabledChanged = sources.some((s) => prevEnabled.get(s.id) !== (s.enabled !== false));
-        if (enabledChanged) {
+        if (cancelMainSource) {
+          setAndGenerateConfig((state) => {
+            const restored = state.backupNonMainConfig ?? {};
+            return {
+              sources: sources.map((s) => (s.id === currentMainId ? { ...s, isMain: false } : s)),
+              mainSourceId: null,
+              backupNonMainConfig: null,
+              ...restored,
+            };
+          });
+        } else if (enabledChanged) {
           setAndGenerateConfig(() => ({ sources }));
         } else {
           set({ sources });
@@ -144,6 +164,19 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
         }
 
         const nextDialerProxyGroups = filterDialerProxyGroupsByAvailableNames(state.dialerProxyGroups, availableNames, state);
+
+        if (cancelMainSource) {
+          const restored = state.backupNonMainConfig ?? {};
+          return {
+            sources: sources.map((s) => (s.id === currentMainId ? { ...s, isMain: false } : s)),
+            mainSourceId: null,
+            backupNonMainConfig: null,
+            nodes: nextNodes,
+            listenerPorts: nextListenerPorts,
+            dialerProxyGroups: nextDialerProxyGroups,
+            ...restored,
+          };
+        }
 
         return {
           sources,

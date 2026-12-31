@@ -14,7 +14,8 @@ export function DnsSection({
   isExpanded: boolean;
   onToggle: () => void;
 }) {
-  const { dnsYaml, generatedYamlError, setDnsYaml } = useConfigStore();
+  const { dnsYaml, generatedYamlError, setDnsYaml, mainSourceId } = useConfigStore();
+  const isMainSourceMode = Boolean(mainSourceId);
 
   return (
     <div>
@@ -24,13 +25,25 @@ export function DnsSection({
         isExpanded={isExpanded}
         onToggle={onToggle}
         badge={
-          <Badge variant="outline" className="ml-auto border-ink/15 bg-ink/5 text-fg-60">
-            YAML
-          </Badge>
+          isMainSourceMode ? (
+            <Badge variant="outline" className="ml-auto border-amber-500/40 bg-amber-500/10 text-amber-300">
+              主订阅接管中
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="ml-auto border-ink/15 bg-ink/5 text-fg-60">
+              YAML
+            </Badge>
+          )
         }
       />
       {isExpanded && (
         <div className="mt-2 pl-6">
+          {isMainSourceMode ? (
+            <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200">
+              当前已设为主订阅模式：DNS 与基础配置实时沿用主订阅的最新内容（已自动排除 secret 与 external-controller），此处的自定义基础与 DNS 编辑已禁用。
+            </div>
+          ) : (
+            <>
           <Textarea
             value={dnsYaml}
             onChange={(e) => setDnsYaml(e.target.value)}
@@ -50,6 +63,8 @@ dns:
               <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-rose-300" />
               <span className="whitespace-pre-wrap break-words">{generatedYamlError}</span>
             </div>
+          )}
+            </>
           )}
         </div>
       )}

@@ -72,7 +72,9 @@ export function DialerProxyGroupsSection({
     dnsYaml,
     mixedPort,
     listenerPorts = {},
+    mainSourceId,
   } = useConfigStore();
+  const isMainSourceMode = Boolean(mainSourceId);
 
   const [expandedDialerGroups, setExpandedDialerGroups] = React.useState<Set<string>>(new Set());
   const [showDialerMenu, setShowDialerMenu] = React.useState(false);
@@ -202,22 +204,34 @@ export function DialerProxyGroupsSection({
         isExpanded={isExpanded}
         onToggle={onToggle}
         badge={
-          <Badge
-            variant="outline"
-            className={cn(
-              "ml-auto",
-              dialerProxyGroups.length > 0
-                ? "border-blue-500/50 bg-blue-500/10 text-blue-300"
-                : "border-ink/15 bg-ink/5 text-fg-60"
-            )}
-          >
-            {dialerProxyGroups.length > 0 ? `${dialerProxyGroups.length} 组` : "可选"}
-          </Badge>
+          isMainSourceMode ? (
+            <Badge variant="outline" className="ml-auto border-amber-500/40 bg-amber-500/10 text-amber-300">
+              主订阅接管中
+            </Badge>
+          ) : (
+            <Badge
+              variant="outline"
+              className={cn(
+                "ml-auto",
+                dialerProxyGroups.length > 0
+                  ? "border-blue-500/50 bg-blue-500/10 text-blue-300"
+                  : "border-ink/15 bg-ink/5 text-fg-60"
+              )}
+            >
+              {dialerProxyGroups.length > 0 ? `${dialerProxyGroups.length} 组` : "可选"}
+            </Badge>
+          )
         }
       />
 
       {isExpanded && (
         <div className="mt-2 space-y-3 pl-6">
+          {isMainSourceMode ? (
+            <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200">
+              当前已设为主订阅模式：中转代理组已禁用，配置骨架实时沿用主订阅。
+            </div>
+          ) : (
+            <>
           {/* 已有的中转组 */}
           {dialerProxyGroups.map((group) => {
             const isEnabled = group.enabled !== false;
@@ -657,6 +671,8 @@ export function DialerProxyGroupsSection({
               </DropdownMenuLabel>
             </DropdownMenuContent>
           </DropdownMenu>
+            </>
+          )}
         </div>
       )}
 
