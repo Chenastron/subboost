@@ -79,6 +79,10 @@ export interface SubscriptionSource {
   // 上一次成功导入时使用的标签/模板（用于判断是否为“用户手动改名”）
   lastParsedTag?: string;
   lastParsedNameTemplate?: string;
+  // URL 源抓取到的完整响应内容（YAML/配置），持久化时只保留在主订阅源上；非主源在内存编辑会话中保留用于资格判定
+  lastFetchedContent?: string;
+  // 编辑会话内存暂存的抓取响应内容（即使非主源也保留，用于皇冠按钮资格判定与设为主订阅，不参与持久化）
+  sessionFetchedContent?: string;
   // 用于区分不同机场/来源的标签（不直接参与匹配，仅用于生成节点显示名）
   tag?: string;
   // 节点命名模板：支持 {tag} / {name}

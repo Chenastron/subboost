@@ -12,6 +12,7 @@ import {
 import { reconcileNodeNameReferences } from "@subboost/core/subscription/node-name-references";
 import {
   generateMainSourceClashYaml,
+  getSourceEffectiveContent,
   qualifyMainSourceContent,
 } from "@subboost/core/subscription/main-source-mode";
 import type { ParsedNode } from "@subboost/core/types/node";
@@ -122,7 +123,7 @@ export function prepareRefreshCacheResult(params: {
   const mainSource = mainSourceId ? params.snapshot.savedSources.find((s) => s.id === mainSourceId) : null;
 
   if (mainSource && mainSource.enabled !== false) {
-    const mainContent = mainSource.lastParsedContent || mainSource.content;
+    const mainContent = getSourceEffectiveContent(mainSource);
     const qualification = qualifyMainSourceContent(mainSource, mainContent);
     if (qualification.eligible && qualification.parsedConfig) {
       const mainSourceNodeOriginNames = new Set(

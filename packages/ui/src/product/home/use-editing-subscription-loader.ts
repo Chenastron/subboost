@@ -230,6 +230,10 @@ export function useEditingSubscriptionLoader({
                   t === "url" && typeof userinfoUserAgent === "string" && userinfoUserAgent.trim()
                     ? userinfoUserAgent.trim()
                     : undefined,
+                lastFetchedContent:
+                  t === "url" && typeof (item as any).lastFetchedContent === "string" && (item as any).lastFetchedContent.trim()
+                    ? (item as any).lastFetchedContent.trim()
+                    : undefined,
                 lastParsedTag: typeof lastParsedTag === "string" && lastParsedTag.trim() ? lastParsedTag.trim() : undefined,
                 lastParsedNameTemplate:
                   typeof lastParsedNameTemplate === "string" && lastParsedNameTemplate.trim()
@@ -252,6 +256,7 @@ export function useEditingSubscriptionLoader({
               useProxyProviders?: boolean;
               userinfoUrl?: string;
               userinfoUserAgent?: string;
+              lastFetchedContent?: string;
               lastParsedTag?: string;
               lastParsedNameTemplate?: string;
             }>;
@@ -325,6 +330,9 @@ export function useEditingSubscriptionLoader({
                 : {}),
               ...(s.type === "url" && typeof s.userinfoUserAgent === "string" && s.userinfoUserAgent.trim()
                 ? { userinfoUserAgent: s.userinfoUserAgent.trim() }
+                : {}),
+              ...(s.type === "url" && typeof s.lastFetchedContent === "string" && s.lastFetchedContent.trim()
+                ? { lastFetchedContent: s.lastFetchedContent.trim() }
                 : {}),
               ...(typeof s.lastParsedTag === "string" && s.lastParsedTag.trim() ? { lastParsedTag: s.lastParsedTag.trim() } : {}),
               ...(typeof s.lastParsedNameTemplate === "string" && s.lastParsedNameTemplate.trim()

@@ -21,6 +21,9 @@ export interface SavedSourceLike {
   enabled?: unknown;
   useProxyProviders?: unknown;
   formNodeSource?: unknown;
+  lastParsedContent?: unknown;
+  lastFetchedContent?: unknown;
+  sessionFetchedContent?: unknown;
 }
 
 export interface MainSourceRuleItem {
@@ -40,6 +43,33 @@ function toTrimmedString(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed ? trimmed : null;
+}
+
+/**
+ * 获取源用于主订阅判定的有效配置文本：
+ * 1. URL 源：优先使用导入或刷新时抓取并保存的完整响应内容（lastFetchedContent）。
+ *    若只有规范化 URL（lastParsedContent/content），则返回空字符串（说明尚未成功抓取或无有效内容）。
+ *    兼容旧数据：若 lastParsedContent 并非 URL（例如测试 fixture 或手工存入了 YAML），则作为回退使用。
+ * 2. 其它源（YAML/节点）：使用 lastParsedContent 或 content。
+ */
+export function getSourceEffectiveContent(source: SavedSourceLike): string {
+  if (!source) return "";
+  if (source.type === "url") {
+    if (typeof source.lastFetchedContent === "string" && source.lastFetchedContent.trim()) {
+      return source.lastFetchedContent.trim();
+    }
+    if (typeof source.sessionFetchedContent === "string" && source.sessionFetchedContent.trim()) {
+      return source.sessionFetchedContent.trim();
+    }
+    const lastParsed = typeof source.lastParsedContent === "string" ? source.lastParsedContent.trim() : "";
+    if (lastParsed && !/^https?:\/\//i.test(lastParsed) && (lastParsed.includes("\n") || lastParsed.includes(":"))) {
+      return lastParsed;
+    }
+    return "";
+  }
+  const lastParsed = typeof source.lastParsedContent === "string" ? source.lastParsedContent.trim() : "";
+  if (lastParsed) return lastParsed;
+  return typeof source.content === "string" ? source.content.trim() : "";
 }
 
 /**
@@ -63,8 +93,9 @@ export function qualifyMainSourceContent(
     return { eligible: false, reason: "纯节点源不能设为主订阅，主订阅必须提供完整配置" };
   }
 
-  const rawContent = typeof content === "string" ? content : typeof source.content === "string" ? source.content : "";
-  if (!rawContent.trim()) {
+  const effectiveContent = typeof content === "string" && content.trim() ? content : getSourceEffectiveContent(source);
+  const rawContent = effectiveContent.trim();
+  if (!rawContent) {
     return { eligible: false, reason: "尚未获取到订阅内容，请先成功导入后再设为主订阅" };
   }
 

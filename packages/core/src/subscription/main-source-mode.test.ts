@@ -57,6 +57,71 @@ rules:
       expect(result.eligible).toBe(true);
       expect(result.parsedConfig).toHaveProperty("proxy-groups");
     });
+
+    it("qualifies URL source using realistic data shape (content/lastParsedContent is URL, lastFetchedContent is YAML)", () => {
+      const clashYaml = `
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [A]
+rules:
+  - MATCH,DIRECT
+`;
+      const urlSource = {
+        id: "s1",
+        type: "url" as const,
+        content: "https://airport.example/sub",
+        lastParsedContent: "https://airport.example/sub",
+        lastFetchedContent: clashYaml,
+      };
+
+      const result = qualifyMainSourceContent(urlSource);
+      expect(result.eligible).toBe(true);
+      expect(result.parsedConfig).toHaveProperty("proxy-groups");
+    });
+
+    it("qualifies URL source in editing session using sessionFetchedContent before being designated as main", () => {
+      const clashYaml = `
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [A]
+rules:
+  - MATCH,DIRECT
+`;
+      const inSessionSource = {
+        id: "s1",
+        type: "url" as const,
+        content: "https://airport.example/sub",
+        lastParsedContent: "https://airport.example/sub",
+        sessionFetchedContent: clashYaml,
+      };
+
+      const result = qualifyMainSourceContent(inSessionSource);
+      expect(result.eligible).toBe(true);
+      expect(result.parsedConfig).toHaveProperty("proxy-groups");
+    });
+
+    it("rejects URL source with realistic data shape when lastFetchedContent is empty or pure nodes", () => {
+      const urlSourceEmpty = {
+        id: "s1",
+        type: "url" as const,
+        content: "https://airport.example/sub",
+        lastParsedContent: "https://airport.example/sub",
+      };
+      expect(qualifyMainSourceContent(urlSourceEmpty).eligible).toBe(false);
+      expect(qualifyMainSourceContent(urlSourceEmpty).reason).toContain("尚未获取到订阅内容");
+
+      const urlSourcePureNodes = {
+        id: "s2",
+        type: "url" as const,
+        content: "https://airport.example/sub",
+        lastParsedContent: "https://airport.example/sub",
+        lastFetchedContent: "proxies:\n  - name: A\n    type: ss\n    server: a.test\n    port: 443",
+      };
+      expect(qualifyMainSourceContent(urlSourcePureNodes).eligible).toBe(false);
+      expect(qualifyMainSourceContent(urlSourcePureNodes).reason).toContain("缺少 proxy-groups、rules 或 rule-providers");
+    });
   });
 
   describe("parseMainSourceRuleItems & buildMainSourceEffectiveRules", () => {

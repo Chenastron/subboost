@@ -372,4 +372,33 @@ describe("auth config handoff", () => {
       nodeNameFilter: { enabled: false, excludeRegexes: [] },
     });
   });
+
+  it("retains lastFetchedContent in auth handoff only for mainSourceId", () => {
+    installStorage(createStorage());
+    captureAuthConfigHandoff(
+      meaningfulState({
+        mainSourceId: "src-main",
+        sources: [
+          {
+            id: "src-main",
+            type: "url",
+            content: "https://example.com/main",
+            lastFetchedContent: "proxies: []\nrules: []",
+            isMain: true,
+          },
+          {
+            id: "src-other",
+            type: "url",
+            content: "https://example.com/other",
+            lastFetchedContent: "proxies: []\nrules: []",
+            isMain: false,
+          },
+        ],
+      })
+    );
+
+    const consumed = consumeAuthConfigHandoff();
+    expect(consumed?.sources?.find((s) => s.id === "src-main")?.lastFetchedContent).toBe("proxies: []\nrules: []");
+    expect(consumed?.sources?.find((s) => s.id === "src-other")?.lastFetchedContent).toBeUndefined();
+  });
 });

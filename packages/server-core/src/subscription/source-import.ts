@@ -323,7 +323,12 @@ export async function importSubscriptionFromUrl(
 
   const timeoutMs = options.timeoutMs ?? 15000;
   const maxBytes = options.maxBytes ?? 10 * 1024 * 1024;
-  const userAgents = [...new Set(options.userAgents?.length ? options.userAgents : SUBSCRIPTION_IMPORT_USER_AGENTS)].slice(0, SUBSCRIPTION_MAX_PROFILE_REQUESTS);
+  const preferredUserAgent = request.userinfoUserAgent?.trim();
+  const defaultList = options.userAgents?.length ? options.userAgents : [
+    ...(preferredUserAgent ? [preferredUserAgent] : []),
+    ...SUBSCRIPTION_IMPORT_USER_AGENTS,
+  ];
+  const userAgents = [...new Set(defaultList)].slice(0, SUBSCRIPTION_MAX_PROFILE_REQUESTS);
   const budget = createSubscriptionRequestBudget(timeoutMs);
   const diagnostics: SubscriptionSnapshotComparison[] = [];
   let best: ParsedAttempt | null = null;

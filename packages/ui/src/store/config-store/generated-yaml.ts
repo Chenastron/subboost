@@ -7,6 +7,7 @@ import {
 } from "@subboost/core/subscription/node-source-state";
 import {
   generateMainSourceClashYaml,
+  getSourceEffectiveContent,
   qualifyMainSourceContent,
 } from "@subboost/core/subscription/main-source-mode";
 import type { ParsedNode } from "@subboost/core/types/node";
@@ -111,7 +112,7 @@ export function computeGeneratedYamlResult(state: ConfigState): GeneratedYamlRes
     if (state.mainSourceId) {
       const mainSource = state.sources.find((s) => s.id === state.mainSourceId);
       if (mainSource && mainSource.enabled !== false) {
-        const qualification = qualifyMainSourceContent(mainSource, mainSource.lastParsedContent || mainSource.content);
+        const qualification = qualifyMainSourceContent(mainSource, getSourceEffectiveContent(mainSource));
         if (qualification.eligible && qualification.parsedConfig) {
           const mainSourceNodeOriginNames = new Set(
             state.nodes

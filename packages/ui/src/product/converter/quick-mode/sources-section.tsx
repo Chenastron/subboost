@@ -12,7 +12,7 @@ import { buildSourceDisplayLabel } from "@subboost/ui/product/converter/source-d
 import { AddSourceMenu, SourceEnabledSwitch, SourceMainBadge, SourceStatusPopover, SourceTypeChoices } from "@subboost/ui/product/converter/source-controls";
 import { SourceEditorDialog } from "@subboost/ui/product/converter/source-editor-dialog";
 import { useSubscriptionSourcesController } from "@subboost/ui/product/converter/use-subscription-sources-controller";
-import { qualifyMainSourceContent } from "@subboost/core/subscription/main-source-mode";
+import { getSourceEffectiveContent, qualifyMainSourceContent } from "@subboost/core/subscription/main-source-mode";
 import { useConfigStore } from "@subboost/ui/store/config-store";
 import { toast } from "@subboost/ui/components/ui/toaster";
 import { sourceTypeInfo } from "./constants";
@@ -80,7 +80,7 @@ export function SourcesSection() {
                   />
                   {!formNodes && (() => {
                     const isMain = source.id === mainSourceId;
-                    const qualification = qualifyMainSourceContent(source, source.lastParsedContent || source.content);
+                    const qualification = qualifyMainSourceContent(source, getSourceEffectiveContent(source));
                     return (
                       <SourceMainBadge
                         source={source}

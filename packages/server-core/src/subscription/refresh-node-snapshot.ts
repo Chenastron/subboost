@@ -29,6 +29,7 @@ import { combineSourceUserInfo } from "./source-import";
 
 type UrlNodeFetchResult = {
   ok: boolean;
+  content?: string;
   nodes: ParsedNode[];
   errors?: string[];
   headers?: Record<string, string>;
@@ -116,8 +117,13 @@ function mergeStableMetadataValue(state: StableMetadataState, nextValue: string 
 export async function refreshNodeSnapshot(
   options: RefreshNodeSnapshotOptions
 ): Promise<RefreshNodeSnapshotResult> {
+  const mainSourceId =
+    typeof options.config.mainSourceId === "string" && options.config.mainSourceId.trim()
+      ? options.config.mainSourceId.trim()
+      : null;
   const savedSources = normalizeSavedSourcesForPersistence(options.config.sources, {
     fallbackUrls: options.urls,
+    mainSourceId,
   });
   const currentUsage = new Map<string, SubscriptionUserInfo>();
   const refreshedIds = new Set<string>();
@@ -228,6 +234,9 @@ export async function refreshNodeSnapshot(
         continue;
       }
       refreshedIds.add(source.id);
+      if (source.id === mainSourceId && typeof fetched.content === "string" && fetched.content.trim()) {
+        source.lastFetchedContent = fetched.content.trim();
+      }
       mergeResponseMetadata(fetched.headers);
       const header = fetched.headers?.["subscription-userinfo"];
       const usage = resolveSubscriptionUserInfo(header ? parseSubscriptionUserInfo(header) : undefined, fetched.nodes);

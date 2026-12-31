@@ -23,6 +23,8 @@ describe("normalizeSavedSourcesForPersistence", () => {
           lastParsedContent: " https://old.example/sub&token=old ",
           lastParsedTag: " old-tag ",
           lastParsedNameTemplate: " old-{name} ",
+          lastFetchedContent: " proxies: []\nrules: [] ",
+          isMain: true,
         },
       ])
     ).toEqual([
@@ -40,11 +42,70 @@ describe("normalizeSavedSourcesForPersistence", () => {
         },
         tag: "premium",
         nameTemplate: "{name}",
+        isMain: true,
         lastParsedContent: "https://old.example/sub?token=old",
         lastParsedTag: "old-tag",
         lastParsedNameTemplate: "old-{name}",
+        lastFetchedContent: "proxies: []\nrules: []",
       },
     ]);
+  });
+
+  it("retains lastFetchedContent only on the main source and strips it from non-main sources", () => {
+    const normalized = normalizeSavedSourcesForPersistence(
+      [
+        {
+          id: "main-src",
+          type: "url",
+          content: "https://airport.test/main",
+          lastFetchedContent: "proxies: [A]\nrules: [MATCH,DIRECT]",
+          isMain: true,
+        },
+        {
+          id: "second-src",
+          type: "url",
+          content: "https://airport.test/second",
+          lastFetchedContent: "proxies: [B]\nrules: [MATCH,DIRECT]",
+          isMain: false,
+        },
+      ],
+      { mainSourceId: "main-src" }
+    );
+
+    expect(normalized).toEqual([
+      {
+        id: "main-src",
+        type: "url",
+        content: "https://airport.test/main",
+        isMain: true,
+        lastFetchedContent: "proxies: [A]\nrules: [MATCH,DIRECT]",
+      },
+      {
+        id: "second-src",
+        type: "url",
+        content: "https://airport.test/second",
+      },
+    ]);
+  });
+
+  it("cleans up lastFetchedContent from all sources when there is no main source", () => {
+    const normalized = normalizeSavedSourcesForPersistence([
+      {
+        id: "s1",
+        type: "url",
+        content: "https://airport.test/1",
+        lastFetchedContent: "proxies: []\nrules: []",
+      },
+      {
+        id: "s2",
+        type: "url",
+        content: "https://airport.test/2",
+        lastFetchedContent: "proxies: []\nrules: []",
+      },
+    ]);
+
+    expect(normalized[0].lastFetchedContent).toBeUndefined();
+    expect(normalized[1].lastFetchedContent).toBeUndefined();
   });
 
   it("creates fallback URL sources when no saved sources are valid", () => {

@@ -27,12 +27,15 @@ export type SavedSource = {
   lastParsedContent?: string;
   lastParsedTag?: string;
   lastParsedNameTemplate?: string;
+  // URL 源抓取到的完整响应内容（YAML/配置），供主订阅模式作为骨架沿用
+  lastFetchedContent?: string;
 };
 
 export type NormalizeSavedSourcesForPersistenceOptions = {
   fallbackUrls?: readonly unknown[];
   idFactory?: () => string;
   splitUrlLines?: boolean;
+  mainSourceId?: string | null;
 };
 
 function toTrimmedString(value: unknown): string | undefined {
@@ -93,6 +96,7 @@ export function normalizeSavedSourcesForPersistence(
     const lastParsedContent = toTrimmedString(record.lastParsedContent);
     const lastParsedTag = toTrimmedString(record.lastParsedTag);
     const lastParsedNameTemplate = toTrimmedString(record.lastParsedNameTemplate);
+    const lastFetchedContent = toTrimmedString(record.lastFetchedContent);
 
     return {
       id: nextId(preferredId),
@@ -113,6 +117,7 @@ export function normalizeSavedSourcesForPersistence(
         : {}),
       ...(lastParsedTag ? { lastParsedTag } : {}),
       ...(lastParsedNameTemplate ? { lastParsedNameTemplate } : {}),
+      ...(type === "url" && lastFetchedContent ? { lastFetchedContent } : {}),
     };
   };
 
@@ -137,7 +142,19 @@ export function normalizeSavedSourcesForPersistence(
     }
   }
 
-  if (out.length > 0) return out;
+  if (out.length > 0) {
+    // 约束：lastFetchedContent 只保留在当前主订阅源上；非主源保存/导出时不带完整内容
+    // 如果 options.mainSourceId 指定，优先使用；否则若某源 record.isMain === true 则为主源
+    const explicitMainId = typeof options.mainSourceId === "string" ? options.mainSourceId.trim() : null;
+    const effectiveMainSourceId = explicitMainId || out.find((s) => s.isMain)?.id || null;
+
+    for (const source of out) {
+      if (source.id !== effectiveMainSourceId) {
+        delete source.lastFetchedContent;
+      }
+    }
+    return out;
+  }
 
   for (const rawUrl of options.fallbackUrls ?? []) {
     const content = toTrimmedString(rawUrl);

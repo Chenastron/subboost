@@ -50,7 +50,7 @@ function validSourceType(value: unknown): value is SourceType {
   return value === "url" || value === "yaml" || value === "nodes";
 }
 
-function sourceArray(value: unknown): SubscriptionSource[] | undefined {
+function sourceArray(value: unknown, mainSourceId?: string | null): SubscriptionSource[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const sources: SubscriptionSource[] = [];
   for (const item of value) {
@@ -59,6 +59,7 @@ function sourceArray(value: unknown): SubscriptionSource[] | undefined {
       return undefined;
     }
     const subscriptionUserInfo = recordObject(item.subscriptionUserInfo);
+    const isMain = typeof item.isMain === "boolean" ? item.isMain : item.id === mainSourceId;
     sources.push({
       id: item.id,
       type: item.type,
@@ -68,6 +69,7 @@ function sourceArray(value: unknown): SubscriptionSource[] | undefined {
       ...(typeof item.lastParsedContent === "string" ? { lastParsedContent: item.lastParsedContent } : {}),
       ...(typeof item.lastParsedTag === "string" ? { lastParsedTag: item.lastParsedTag } : {}),
       ...(typeof item.lastParsedNameTemplate === "string" ? { lastParsedNameTemplate: item.lastParsedNameTemplate } : {}),
+      ...(isMain && typeof item.lastFetchedContent === "string" ? { lastFetchedContent: item.lastFetchedContent } : {}),
       ...(typeof item.tag === "string" ? { tag: item.tag } : {}),
       ...(typeof item.note === "string" ? { note: item.note } : {}),
       ...(typeof item.isMain === "boolean" ? { isMain: item.isMain } : {}),
@@ -152,7 +154,7 @@ function hasMeaningfulConfig(state: ConfigState): boolean {
 
 function buildHandoffState(state: ConfigState): Partial<ConfigState> {
   return {
-    sources: sourceArray(state.sources) ?? [],
+    sources: sourceArray(state.sources, state.mainSourceId) ?? [],
     nodes: state.nodes,
     nodeNameFilter: normalizeNodeNameFilterConfig(state.nodeNameFilter),
     deletedNodeNames: state.deletedNodeNames,
@@ -193,7 +195,8 @@ function normalizeHandoffState(raw: unknown): Partial<ConfigState> | null {
   if (!isRecord(raw)) return null;
   const out: Partial<ConfigState> = {};
 
-  const sources = sourceArray(raw.sources);
+  const mainSourceId = typeof raw.mainSourceId === "string" && raw.mainSourceId.trim() ? raw.mainSourceId.trim() : null;
+  const sources = sourceArray(raw.sources, mainSourceId);
   if (sources) out.sources = sources;
   const nodes = objectArray<ConfigState["nodes"][number]>(raw.nodes);
   if (nodes) out.nodes = nodes;

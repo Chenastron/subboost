@@ -382,6 +382,12 @@ export function useSubscriptionLink({
                   ...(typeof s.lastParsedNameTemplate === "string" && s.lastParsedNameTemplate.trim()
                     ? { lastParsedNameTemplate: s.lastParsedNameTemplate.trim() }
                     : {}),
+                  ...(s.type === "url" &&
+                  s.id === useConfigStore.getState().mainSourceId &&
+                  typeof s.lastFetchedContent === "string" &&
+                  s.lastFetchedContent.trim()
+                    ? { lastFetchedContent: s.lastFetchedContent.trim() }
+                    : {}),
                   ...(s.type === "url"
                     ? {
                         lastParsedContent:

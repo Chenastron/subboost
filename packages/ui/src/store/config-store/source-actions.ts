@@ -405,6 +405,12 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
                       source.type === "url"
                         ? (tryNormalizeSubscriptionUrlInput(currentSourceContent) ?? currentSourceContent)
                         : currentSourceContent,
+                    ...(source.type === "url" && typeof contentToParse === "string" && contentToParse.trim()
+                      ? {
+                          ...(s.isMain ? { lastFetchedContent: contentToParse.trim() } : {}),
+                          sessionFetchedContent: contentToParse.trim(),
+                        }
+                      : {}),
                     lastParsedTag: currentTag || undefined,
                     lastParsedNameTemplate: currentNameTemplate || undefined,
                   }
@@ -468,6 +474,7 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
           error?: string;
           errorInfo?: SubscriptionImportErrorInfo;
           lastParsedContent?: string;
+          lastFetchedContent?: string;
           lastParsedTag?: string;
           lastParsedNameTemplate?: string;
         }
@@ -585,6 +592,12 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
               source.type === "url"
                 ? (tryNormalizeSubscriptionUrlInput(source.content.trim()) ?? source.content.trim())
                 : source.content.trim(),
+            ...(source.type === "url" && typeof contentToParse === "string" && contentToParse.trim()
+              ? {
+                  ...(source.isMain ? { lastFetchedContent: contentToParse.trim() } : {}),
+                  sessionFetchedContent: contentToParse.trim(),
+                }
+              : {}),
             lastParsedTag: currentTag || undefined,
             lastParsedNameTemplate: currentNameTemplate || undefined,
           });
@@ -679,6 +692,12 @@ export function createSourceActions(set: SetState, get: GetState, setAndGenerate
               ...(meta.errorInfo ? { errorInfo: meta.errorInfo } : { errorInfo: undefined }),
               ...(typeof meta.lastParsedContent === "string" && meta.lastParsedContent.trim()
                 ? { lastParsedContent: meta.lastParsedContent.trim() }
+                : {}),
+              ...(typeof meta.lastFetchedContent === "string" && meta.lastFetchedContent.trim()
+                ? { lastFetchedContent: meta.lastFetchedContent.trim() }
+                : {}),
+              ...(typeof (meta as any).sessionFetchedContent === "string" && (meta as any).sessionFetchedContent.trim()
+                ? { sessionFetchedContent: (meta as any).sessionFetchedContent.trim() }
                 : {}),
               ...(typeof meta.lastParsedTag === "string" ? { lastParsedTag: meta.lastParsedTag } : {}),
               ...(typeof meta.lastParsedNameTemplate === "string"

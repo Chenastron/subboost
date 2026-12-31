@@ -124,6 +124,35 @@ describe("subscription CRUD shared helpers", () => {
     });
   });
 
+  it("persists lastFetchedContent only for main source and strips legacy extra sources", () => {
+    const persisted = normalizeSubscriptionConfigForPersistence({
+      config: {
+        mainSourceId: "src-1",
+        sources: [
+          {
+            id: "src-1",
+            type: "url",
+            content: "https://airport.test/1",
+            lastFetchedContent: "proxies: [A]\nrules: [MATCH,DIRECT]",
+            isMain: true,
+          },
+          {
+            id: "src-2",
+            type: "url",
+            content: "https://airport.test/2",
+            lastFetchedContent: "proxies: [B]\nrules: [MATCH,DIRECT]",
+            isMain: false,
+          },
+        ],
+      },
+    });
+
+    const sources = persisted.sources as any[];
+    expect(sources).toHaveLength(2);
+    expect(sources[0].lastFetchedContent).toBe("proxies: [A]\nrules: [MATCH,DIRECT]");
+    expect(sources[1].lastFetchedContent).toBeUndefined();
+  });
+
   it("keeps node name filter absent for legacy configs", () => {
     const merged = normalizeSubscriptionConfigForPersistence(
       { config: { theme: "light" } },

@@ -4,6 +4,7 @@ import { buildGenerateOptionsFromConfig, getEffectiveTestOptions } from "@subboo
 import { buildProxyProvidersFromConfig } from "@subboost/core/subscription/proxy-providers";
 import {
   generateMainSourceClashYaml,
+  getSourceEffectiveContent,
   qualifyMainSourceContent,
 } from "@subboost/core/subscription/main-source-mode";
 import type { SubscriptionResponseInfo } from "@subboost/core/subscription/subscription-response-info";
@@ -345,6 +346,7 @@ export function buildSubscriptionFetchCallbacks() {
       if (imported.ok) {
         return {
           ok: true,
+          content: imported.content,
           nodes: imported.parsedNodes,
           errors: imported.parseErrors,
           headers: imported.headers,
@@ -466,11 +468,11 @@ export async function generateSubscriptionYaml(token: string): Promise<Generated
   let yaml: string;
   const config = secrets.config;
   const mainSourceId = typeof config.mainSourceId === "string" ? config.mainSourceId : null;
-  const sources = Array.isArray(config.sources) ? (config.sources as Array<{ id?: string; enabled?: boolean; content?: string; lastParsedContent?: string }>) : [];
+  const sources = Array.isArray(config.sources) ? (config.sources as Array<{ id?: string; enabled?: boolean; content?: string; lastParsedContent?: string; lastFetchedContent?: string }>) : [];
   const mainSource = mainSourceId ? sources.find((s) => s.id === mainSourceId) : null;
 
   if (mainSource && mainSource.enabled !== false) {
-    const mainContent = mainSource.lastParsedContent || mainSource.content || "";
+    const mainContent = getSourceEffectiveContent(mainSource);
     const qualification = qualifyMainSourceContent(mainSource, mainContent);
     if (qualification.eligible && qualification.parsedConfig) {
       const mainSourceNodeOriginNames = new Set(

@@ -167,7 +167,14 @@ export function normalizeSubscriptionConfigForPersistence(
         : { ...existingConfig, ...submittedConfig };
 
   if ("sources" in baseConfig || options.fallbackUrls) {
-    const sources = normalizeSavedSourcesForPersistence(baseConfig.sources, options);
+    const mainSourceId =
+      typeof baseConfig.mainSourceId === "string" && baseConfig.mainSourceId.trim()
+        ? baseConfig.mainSourceId.trim()
+        : null;
+    const sources = normalizeSavedSourcesForPersistence(baseConfig.sources, {
+      ...options,
+      mainSourceId: options.mainSourceId ?? mainSourceId,
+    });
     if (sources.length > 0) {
       baseConfig.sources = sources;
     } else {

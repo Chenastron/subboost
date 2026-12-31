@@ -150,7 +150,7 @@ export function SourceEditorDialog({
                         className="text-xs"
                       />
                     </FormField>
-                    <FormField label="流量信息 User-Agent（可选）">
+                    <FormField label="抓取/流量信息 User-Agent（可选）">
                       <Input
                         value={source.userinfoUserAgent ?? ""}
                         onChange={(event) => onUpdateMeta(source.id, { userinfoUserAgent: event.target.value })}
@@ -160,8 +160,8 @@ export function SourceEditorDialog({
                     </FormField>
                   </div>
                   <p className="text-[11px] text-fg-40">
-                    有些订阅源不会直接返回 <span className="font-mono">subscription-userinfo</span>，但会提供独立的流量接口。
-                    设置后，SubBoost 会在导入/刷新时额外抓取该接口，用来更新这个源自己的流量与到期快照。
+                    设置自定义 User-Agent 后，SubBoost 将在导入与刷新抓取时优先使用该 UA（用于需特定客户端 UA 的源站）；
+                    同时支持独立流量接口抓取，用来更新该源的 <span className="font-mono">subscription-userinfo</span> 流量快照。
                   </p>
                 </div>
               ) : (

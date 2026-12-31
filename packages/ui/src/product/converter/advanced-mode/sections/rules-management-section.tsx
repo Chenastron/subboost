@@ -14,6 +14,7 @@ import {
 } from "@subboost/core/generator/rules";
 import {
   buildMainSourceEffectiveRules,
+  getSourceEffectiveContent,
   parseMainSourceRuleItems,
   qualifyMainSourceContent,
 } from "@subboost/core/subscription/main-source-mode";
@@ -73,7 +74,7 @@ export function RulesManagementSection({
   }, [sources, mainSourceId]);
   const mainSourceQualification = React.useMemo(() => {
     if (!mainSource) return null;
-    return qualifyMainSourceContent(mainSource, mainSource.lastParsedContent || mainSource.content);
+    return qualifyMainSourceContent(mainSource, getSourceEffectiveContent(mainSource));
   }, [mainSource]);
   const [orderDrafts, setOrderDrafts] = React.useState<Record<string, string>>({});
   const allRulesMode = ruleOrder.length === 0 || hasFullRuleOrderKeys(ruleOrder);

@@ -1,6 +1,7 @@
 export const SUBSCRIPTION_IMPORT_USER_AGENTS = [
-  "v2rayN/7.20.4",
+  "clash.meta/v1.19.24",
   "mihomo/1.19.24",
   "clash-verge/v2.5.2",
+  "v2rayN/7.20.4",
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 ] as const;

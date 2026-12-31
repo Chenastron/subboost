@@ -74,6 +74,7 @@ describe("createSourceActions parseMultipleSources", () => {
       parsing: false,
       nodeCount: 1,
       lastParsedContent: "https://example.com/ok",
+      sessionFetchedContent: "url content",
       lastParsedTag: "U",
     });
     expect(getState().sources.find((item: SubscriptionSource) => item.id === "url-provider")).toMatchObject({
