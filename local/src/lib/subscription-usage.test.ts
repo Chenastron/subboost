@@ -43,7 +43,7 @@ describe("subscription usage over HTTP", () => {
       expect(snapshot.nodes).toHaveLength(provider ? 0 : 2);
       expect(requests.filter((request) => request === "GET")).toHaveLength(provider ? 0 : 4);
       expect(requests.filter((request) => request !== "GET")).toEqual(
-        mode === "automatic" ? [] : [mode === "same URL" ? expect.stringMatching(/^HEAD (clash\.meta|v2rayN)\//) : "HEAD Usage"]
+        mode === "automatic" ? [] : [mode === "same URL" ? expect.stringMatching(/^HEAD v2rayN\//) : "HEAD Usage"]
       );
     } finally {
       server.close();

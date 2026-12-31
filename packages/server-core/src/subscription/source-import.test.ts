@@ -71,14 +71,14 @@ describe("importSubscriptionFromUrl", () => {
       totalParsed: 1,
       totalFailed: 0,
     });
-    expect(fetchText).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "clash.meta/v1.19.24" }));
+    expect(fetchText).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "v2rayN/7.20.4" }));
     expect(fetchText).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "mihomo/1.19.24" }));
   });
 
-  it("continues to Mihomo when the clash.meta response is link-only and may be incomplete", async () => {
+  it("continues to Mihomo when the v2rayN response is link-only and may be incomplete", async () => {
     const fetchText = vi.fn(async (request: SourceImportTransportRequest): Promise<SourceImportTransportResult> => {
-      if (request.userAgent.startsWith("clash.meta/")) {
-        return { ok: true, content: ssLink("clashmeta"), headers: { "content-type": "text/plain" } };
+      if (request.userAgent.startsWith("v2rayN/")) {
+        return { ok: true, content: ssLink("v2rayn"), headers: { "content-type": "text/plain" } };
       }
       return {
         ok: true,
@@ -104,15 +104,17 @@ describe("importSubscriptionFromUrl", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.parsedNodes.map((node) => node.name)).toEqual(["clash-a", "clash-b"]);
-    expect(fetchText).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "clash.meta/v1.19.24" }));
+    expect(fetchText).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "v2rayN/7.20.4" }));
     expect(fetchText).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "mihomo/1.19.24" }));
   });
 
-  it("prioritizes custom userinfoUserAgent for content fetching before default agents", async () => {
+  it("does not use custom userinfoUserAgent for content fetching, only using default agents in order", async () => {
     const attemptedUserAgents: string[] = [];
     const fetchText = vi.fn(async (request: SourceImportTransportRequest): Promise<SourceImportTransportResult> => {
-      attemptedUserAgents.push(request.userAgent);
-      if (request.userAgent === "clash.meta/v1.19.16-custom") {
+      if (request.purpose === "content") {
+        attemptedUserAgents.push(request.userAgent);
+      }
+      if (request.userAgent === "v2rayN/7.20.4") {
         return { ok: true, content: mihomoYaml, headers: { "content-type": "text/yaml" } };
       }
       return { ok: false, error: "403 Forbidden", responseStatus: 403 };
@@ -127,9 +129,9 @@ describe("importSubscriptionFromUrl", () => {
     );
 
     expect(result.ok).toBe(true);
-    expect(attemptedUserAgents[0]).toBe("clash.meta/v1.19.16-custom");
-    // 首次尝试使用自定义 UA 成功获取，后续在预算内继续尝试默认 UA
-    expect(fetchText).toHaveBeenCalledWith(expect.objectContaining({ userAgent: "clash.meta/v1.19.16-custom" }));
+    // 自定义 UA 不进入内容抓取尝试列表，默认 UA 列表按原有顺序尝试
+    expect(attemptedUserAgents).not.toContain("clash.meta/v1.19.16-custom");
+    expect(attemptedUserAgents[0]).toBe("v2rayN/7.20.4");
   });
 
   it("returns structured network failures", async () => {
@@ -384,7 +386,7 @@ describe("importSubscriptionFromUrl", () => {
     expect(fetchText).toHaveBeenCalledWith(
       expect.objectContaining({
         purpose: "userinfo",
-        userAgent: "clash.meta/v1.19.24",
+        userAgent: "v2rayN/7.20.4",
         timeoutMs: 8000,
       })
     );
