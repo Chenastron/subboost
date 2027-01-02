@@ -787,12 +787,114 @@ rules:
       });
     });
 
+    it("includes all final node names in target options under main mode", () => {
+      const mainClashYaml = `
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [Node A]
+rules:
+  - MATCH,DIRECT
+`;
+      mocks.store.mainSourceId = "main-1";
+      mocks.store.sources = [
+        {
+          id: "main-1",
+          type: "url",
+          content: "https://sub.example/clash.yaml",
+          lastParsedContent: "https://sub.example/clash.yaml",
+          lastFetchedContent: mainClashYaml,
+          enabled: true,
+        },
+      ];
+      mocks.store.nodes = [
+        { name: "Node A", type: "ss" },
+        { name: "Tailscale-Office", type: "tailscale" },
+      ];
+
+      renderRules();
+
+      expect(mocks.captures.batchDialogs[0].targetOptions).toEqual([
+        "DIRECT",
+        "REJECT",
+        "PROXY",
+        "Node A",
+        "Tailscale-Office",
+      ]);
+
+      // Can add rule directly targeting a node
+      renderRules({ 1: "office.internal", 2: "Tailscale-Office" });
+      mocks.captures.buttons.find((button) => button.children === "添加规则").onClick();
+      expect(mocks.store.addCustomRule).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "DOMAIN",
+          value: "office.internal",
+          target: "Tailscale-Office",
+        }),
+      );
+    });
+
     it("corrects newRuleTarget when switching out of main subscription mode", () => {
       mocks.store.mainSourceId = null;
       mocks.store.sources = [];
 
       const { setters } = renderRules({ 2: "🚀 已失效的主组" }, { runEffects: true });
       expect(setters[2]).toHaveBeenCalledWith("节点选择");
+    });
+
+    it("includes all final node names in target options under normal template mode", () => {
+      mocks.store.mainSourceId = null;
+      mocks.store.sources = [];
+      mocks.store.enabledProxyGroups = ["auto"];
+      mocks.store.customProxyGroups = [{ id: "custom-1", name: "Custom Group", rules: [] }];
+      mocks.store.proxyGroupNameOverrides = { auto: "节点选择" };
+      mocks.store.nodes = [
+        { name: "Node A", type: "ss" },
+        { name: "Tailscale-Office", type: "tailscale" },
+      ];
+
+      renderRules();
+
+      expect(mocks.captures.batchDialogs[0].targetOptions).toEqual([
+        "DIRECT",
+        "REJECT",
+        "节点选择",
+        "Custom Group",
+        "Node A",
+        "Tailscale-Office",
+      ]);
+
+      // Can add rule directly targeting a node in normal template mode
+      renderRules({ 1: "office.internal", 2: "Tailscale-Office" });
+      mocks.captures.buttons.find((button) => button.children === "添加规则").onClick();
+      expect(mocks.store.addCustomRule).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "DOMAIN",
+          value: "office.internal",
+          target: "Tailscale-Office",
+        }),
+      );
+
+      // Can edit rule directly targeting a node in normal template mode
+      const rule = {
+        id: "edit-rule-2",
+        type: "DOMAIN" as const,
+        value: "nas.internal",
+        target: "DIRECT",
+        noResolve: false,
+      };
+      mocks.store.customRules = [rule];
+      renderRules({
+        5: "edit-rule-2",
+        6: { ...rule, target: "Tailscale-Office" },
+      });
+      mocks.captures.buttons.find((button) => button.title === "保存规则").onClick();
+      expect(mocks.store.updateCustomRule).toHaveBeenCalledWith("edit-rule-2", {
+        type: "DOMAIN",
+        value: "nas.internal",
+        target: "Tailscale-Office",
+        noResolve: false,
+      });
     });
   });
 });

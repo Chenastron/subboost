@@ -293,5 +293,36 @@ rules:
 
       expect(config.rules).toContain("DOMAIN-SUFFIX,google.com,🚀 主订阅代理组");
     });
+
+    it("preserves custom rule targeting a specific node directly in generated config", () => {
+      const mainParsedConfig = {
+        "proxy-groups": [
+          { name: "PROXY", type: "select", proxies: ["Node A"] },
+        ],
+        rules: ["MATCH,DIRECT"],
+      };
+
+      const effectiveNodes = [
+        { name: "Node A", _originName: "Node A" } as unknown as ParsedNode,
+        { name: "Tailscale-Office", _originName: "Tailscale-Office" } as unknown as ParsedNode,
+      ];
+
+      const config = generateMainSourceClashConfig({
+        mainParsedConfig,
+        effectiveNodes,
+        mainSourceNodeOriginNames: new Set(["Node A"]),
+        customRules: [
+          {
+            id: "c2",
+            type: "DOMAIN",
+            value: "office.internal",
+            target: "Tailscale-Office",
+            noResolve: false,
+          },
+        ],
+      });
+
+      expect(config.rules).toContain("DOMAIN,office.internal,Tailscale-Office");
+    });
   });
 });

@@ -170,8 +170,15 @@ export function ProxyGroupsCustomRules() {
   }, [isMainSourceMode, mainSource]);
 
   const enabledGroupNames = React.useMemo(() => {
+    const activeNodeNames = (getGeneratedPolicyTargetContext(generatedYaml, nodes)?.availablePolicyTargets || [])
+      .filter((target) => !["DIRECT", "REJECT"].includes(target));
+    // Fallback: if generatedYaml is not yet available or has no nodes, use node names from store
+    const fallbackNodeNames = Array.from(new Set((nodes || []).map((n) => n.name.trim()).filter(Boolean)));
+    const nodeNames = activeNodeNames.length > 0 ? activeNodeNames : fallbackNodeNames;
+
     if (isMainSourceMode && mainSourceGroupNames) {
-      return mainSourceGroupNames;
+      const nonGroupNodes = nodeNames.filter((name) => !mainSourceGroupNames.includes(name));
+      return [...mainSourceGroupNames, ...nonGroupNodes];
     }
     const names: string[] = [];
     for (const m of PROXY_GROUP_MODULES) {
@@ -183,13 +190,16 @@ export function ProxyGroupsCustomRules() {
     for (const g of customProxyGroups) {
       names.push(g.name);
     }
-    return names;
+    const nonGroupNodes = nodeNames.filter((name) => !names.includes(name));
+    return [...names, ...nonGroupNodes];
   }, [
     isMainSourceMode,
     mainSourceGroupNames,
     customProxyGroups,
     enabledProxyGroups,
     proxyGroupNameOverrides,
+    generatedYaml,
+    nodes,
   ]);
 
   const moduleNames = React.useMemo(
@@ -233,9 +243,11 @@ export function ProxyGroupsCustomRules() {
     [enabledGroupNames],
   );
   const batchTargetOptions = React.useMemo(() => {
-    const selected = (isMainSourceMode && newRuleTarget === "🚀 节点选择") ? undefined : newRuleTarget;
+    const selected = (isMainSourceMode && newRuleTarget === "🚀 节点选择") || (newRuleTarget === "🚀 节点选择" && !targetOptions.includes("🚀 节点选择"))
+      ? undefined
+      : newRuleTarget;
     return getTargetOptions(enabledGroupNames, selected);
-  }, [isMainSourceMode, enabledGroupNames, newRuleTarget]);
+  }, [isMainSourceMode, enabledGroupNames, newRuleTarget, targetOptions]);
 
   // 默认选中值在主模式下应为主订阅的第一个代理组（或合理默认），不能是模板组名；
   // 切换进/出主模式时若当前选中目标不在新选项里，自动修正。
