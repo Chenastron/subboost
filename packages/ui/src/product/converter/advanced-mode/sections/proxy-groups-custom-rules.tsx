@@ -22,6 +22,10 @@ import {
   CUSTOM_RULE_TYPES,
 } from "@subboost/core/rules/custom-rule-utils";
 import { normalizeCustomRuleValue } from "@subboost/core/rules/custom-rule-value";
+import {
+  getSourceEffectiveContent,
+  qualifyMainSourceContent,
+} from "@subboost/core/subscription/main-source-mode";
 import { getCustomRuleDefinition, supportsNoResolve } from "@subboost/core/rules/custom-rule-types";
 import { useConfigStore } from "@subboost/ui/store/config-store";
 import { getGeneratedPolicyTargetContext } from "@subboost/ui/store/config-store/generated-policy-targets";
@@ -126,6 +130,8 @@ export function ProxyGroupsCustomRules() {
     proxyGroupNameOverrides,
     generatedYaml,
     nodes,
+    mainSourceId,
+    sources,
   } = useConfigStore();
 
   const [newRuleType, setNewRuleType] =
@@ -141,7 +147,32 @@ export function ProxyGroupsCustomRules() {
   const api = useProductApiAdapter();
   const runRuleSetOperation = useRuleSetOperation(JSON.stringify([newRuleType, newRuleValue, newRuleTarget, newRuleNoResolve, customRuleSets, customProxyGroups]));
 
+  const isMainSourceMode = Boolean(mainSourceId);
+  const mainSource = React.useMemo(() => {
+    const list = Array.isArray(sources) ? sources : [];
+    return list.find((s) => s.id === mainSourceId);
+  }, [sources, mainSourceId]);
+
+  const mainSourceGroupNames = React.useMemo(() => {
+    if (!isMainSourceMode || !mainSource) return null;
+    const qualification = qualifyMainSourceContent(mainSource, getSourceEffectiveContent(mainSource));
+    if (!qualification.eligible || !qualification.parsedConfig) return null;
+    const rawGroups = Array.isArray(qualification.parsedConfig["proxy-groups"])
+      ? qualification.parsedConfig["proxy-groups"]
+      : [];
+    const names: string[] = [];
+    for (const group of rawGroups) {
+      if (group && typeof group === "object" && typeof (group as any).name === "string" && (group as any).name.trim()) {
+        names.push((group as any).name.trim());
+      }
+    }
+    return names;
+  }, [isMainSourceMode, mainSource]);
+
   const enabledGroupNames = React.useMemo(() => {
+    if (isMainSourceMode && mainSourceGroupNames) {
+      return mainSourceGroupNames;
+    }
     const names: string[] = [];
     for (const m of PROXY_GROUP_MODULES) {
       if (!enabledProxyGroups.includes(m.id)) continue;
@@ -154,6 +185,8 @@ export function ProxyGroupsCustomRules() {
     }
     return names;
   }, [
+    isMainSourceMode,
+    mainSourceGroupNames,
     customProxyGroups,
     enabledProxyGroups,
     proxyGroupNameOverrides,
@@ -170,8 +203,10 @@ export function ProxyGroupsCustomRules() {
     [proxyGroupNameOverrides],
   );
   const literalTargetNames = React.useMemo(() => [
-    ...customProxyGroups.map((group) => group.name), ...(getGeneratedPolicyTargetContext(generatedYaml, nodes)?.availablePolicyTargets || []),
-  ], [customProxyGroups, generatedYaml, nodes]);
+    ...(isMainSourceMode && mainSourceGroupNames ? mainSourceGroupNames : []),
+    ...customProxyGroups.map((group) => group.name),
+    ...(getGeneratedPolicyTargetContext(generatedYaml, nodes)?.availablePolicyTargets || []),
+  ], [isMainSourceMode, mainSourceGroupNames, customProxyGroups, generatedYaml, nodes]);
 
   const resolveTargetName = React.useCallback(
     (target: CustomRule["target"]) =>
@@ -183,14 +218,36 @@ export function ProxyGroupsCustomRules() {
     [customProxyGroups, literalTargetNames, moduleNames],
   );
 
+  const toTarget = React.useCallback(
+    (targetName: string): ProxyGroupRuleTarget => {
+      if (isMainSourceMode) {
+        return targetName.trim();
+      }
+      return toStableRuleTarget(targetName, moduleNames, customProxyGroups);
+    },
+    [isMainSourceMode, moduleNames, customProxyGroups],
+  );
+
   const targetOptions = React.useMemo(
     () => getTargetOptions(enabledGroupNames),
     [enabledGroupNames],
   );
-  const batchTargetOptions = React.useMemo(
-    () => getTargetOptions(enabledGroupNames, newRuleTarget),
-    [enabledGroupNames, newRuleTarget],
-  );
+  const batchTargetOptions = React.useMemo(() => {
+    const selected = (isMainSourceMode && newRuleTarget === "🚀 节点选择") ? undefined : newRuleTarget;
+    return getTargetOptions(enabledGroupNames, selected);
+  }, [isMainSourceMode, enabledGroupNames, newRuleTarget]);
+
+  // 默认选中值在主模式下应为主订阅的第一个代理组（或合理默认），不能是模板组名；
+  // 切换进/出主模式时若当前选中目标不在新选项里，自动修正。
+  React.useEffect(() => {
+    if (targetOptions.length === 0) return;
+    if (!targetOptions.includes(newRuleTarget)) {
+      const defaultOption = isMainSourceMode
+        ? (enabledGroupNames[0] ?? targetOptions[0] ?? "DIRECT")
+        : (targetOptions.includes("🚀 节点选择") ? "🚀 节点选择" : (enabledGroupNames[0] ?? targetOptions[0] ?? "DIRECT"));
+      setNewRuleTarget(defaultOption);
+    }
+  }, [isMainSourceMode, targetOptions, enabledGroupNames, newRuleTarget]);
 
   React.useEffect(() => {
     if (!editingRuleId) return;
@@ -238,7 +295,7 @@ export function ProxyGroupsCustomRules() {
       id: createCustomRuleId(),
       type: addedRuleType,
       value: normalizedValue.value,
-      target: toStableRuleTarget(newRuleTarget, moduleNames, customProxyGroups),
+      target: toTarget(newRuleTarget),
       noResolve: newRuleNoResolve && supportsNoResolve(addedRuleType),
     });
     interactions.ruleAdded?.({
@@ -285,7 +342,7 @@ export function ProxyGroupsCustomRules() {
     updateCustomRule(editingRuleId, {
       type: editingRuleDraft.type,
       value: normalizedValue.value,
-      target: toStableRuleTarget(resolveTargetName(editingRuleDraft.target), moduleNames, customProxyGroups),
+      target: toTarget(resolveTargetName(editingRuleDraft.target)),
       noResolve: Boolean(editingRuleDraft.noResolve) && supportsNoResolve(editingRuleDraft.type),
     });
     cancelEditingRule();
@@ -330,7 +387,7 @@ export function ProxyGroupsCustomRules() {
           addCustomRules(
             rules.map((rule) => ({
               ...rule,
-              target: toStableRuleTarget(resolveTargetName(rule.target), moduleNames, customProxyGroups),
+              target: toTarget(resolveTargetName(rule.target)),
             })),
           )
         }

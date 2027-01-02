@@ -692,4 +692,107 @@ describe("ProxyGroupsCustomRules", () => {
     expect(html.match(/>目标分流组不可用</g)).toHaveLength(2);
     expect(html).not.toContain('title=""');
   });
+
+  describe("main-source mode target options", () => {
+    it("uses main subscription proxy groups instead of template modules for rule targets", () => {
+      const mainClashYaml = `
+proxy-groups:
+  - name: 🚀 主订阅节点选择
+    type: select
+    proxies: [A]
+  - name: 🐟 漏网之鱼
+    type: select
+    proxies: [DIRECT]
+rules:
+  - MATCH,🐟 漏网之鱼
+`;
+      mocks.store.mainSourceId = "main-1";
+      mocks.store.sources = [
+        {
+          id: "main-1",
+          type: "url",
+          content: "https://sub.example/clash.yaml",
+          lastParsedContent: "https://sub.example/clash.yaml",
+          lastFetchedContent: mainClashYaml,
+          enabled: true,
+        },
+      ];
+
+      const { setters } = renderRules({}, { runEffects: true });
+
+      // Target options should be DIRECT, REJECT, and main subscription proxy groups
+      expect(mocks.captures.batchDialogs[0].targetOptions).toEqual([
+        "DIRECT",
+        "REJECT",
+        "🚀 主订阅节点选择",
+        "🐟 漏网之鱼",
+      ]);
+      expect(mocks.captures.batchDialogs[0].targetOptions).not.toContain("节点选择");
+
+      // Default target corrected to first main subscription group
+      expect(setters[2]).toHaveBeenCalledWith("🚀 主订阅节点选择");
+
+      // Adding a rule targets the main subscription group directly
+      renderRules({ 1: "test.com", 2: "🚀 主订阅节点选择" });
+      mocks.captures.buttons.find((button) => button.children === "添加规则").onClick();
+      expect(mocks.store.addCustomRule).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: "DOMAIN",
+          value: "test.com",
+          target: "🚀 主订阅节点选择",
+        }),
+      );
+    });
+
+    it("allows editing custom rule to choose main subscription group", () => {
+      const mainClashYaml = `
+proxy-groups:
+  - name: 🚀 专线节点
+    type: select
+    proxies: [A]
+rules:
+  - MATCH,DIRECT
+`;
+      mocks.store.mainSourceId = "main-1";
+      mocks.store.sources = [
+        {
+          id: "main-1",
+          type: "url",
+          content: "https://sub.example/clash.yaml",
+          lastParsedContent: "https://sub.example/clash.yaml",
+          lastFetchedContent: mainClashYaml,
+          enabled: true,
+        },
+      ];
+      const rule = {
+        id: "edit-rule-1",
+        type: "DOMAIN" as const,
+        value: "example.com",
+        target: "DIRECT",
+        noResolve: false,
+      };
+      mocks.store.customRules = [rule];
+
+      renderRules({
+        5: "edit-rule-1",
+        6: { ...rule, target: "🚀 专线节点" },
+      });
+
+      mocks.captures.buttons.find((button) => button.title === "保存规则").onClick();
+      expect(mocks.store.updateCustomRule).toHaveBeenCalledWith("edit-rule-1", {
+        type: "DOMAIN",
+        value: "example.com",
+        target: "🚀 专线节点",
+        noResolve: false,
+      });
+    });
+
+    it("corrects newRuleTarget when switching out of main subscription mode", () => {
+      mocks.store.mainSourceId = null;
+      mocks.store.sources = [];
+
+      const { setters } = renderRules({ 2: "🚀 已失效的主组" }, { runEffects: true });
+      expect(setters[2]).toHaveBeenCalledWith("节点选择");
+    });
+  });
 });

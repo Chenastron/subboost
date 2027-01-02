@@ -263,5 +263,35 @@ rules:
       expect(config).toHaveProperty("proxy-groups");
       expect(config).toHaveProperty("rules");
     });
+
+    it("preserves custom rule targeting main subscription proxy group in generated config", () => {
+      const mainParsedConfig = {
+        "proxy-groups": [
+          { name: "🚀 主订阅代理组", type: "select", proxies: ["Node A"] },
+        ],
+        rules: ["MATCH,DIRECT"],
+      };
+
+      const effectiveNodes = [
+        { name: "Node A", _originName: "Node A" } as unknown as ParsedNode,
+      ];
+
+      const config = generateMainSourceClashConfig({
+        mainParsedConfig,
+        effectiveNodes,
+        mainSourceNodeOriginNames: new Set(["Node A"]),
+        customRules: [
+          {
+            id: "c1",
+            type: "DOMAIN-SUFFIX",
+            value: "google.com",
+            target: "🚀 主订阅代理组",
+            noResolve: false,
+          },
+        ],
+      });
+
+      expect(config.rules).toContain("DOMAIN-SUFFIX,google.com,🚀 主订阅代理组");
+    });
   });
 });
